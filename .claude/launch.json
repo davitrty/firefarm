@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app-academia-web",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "8080",
+        "--web-hostname",
+        "127.0.0.1"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "previa-fontes",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8777",
+        "--directory",
+        "C:/Users/hcko0/AppData/Local/Temp/claude/3ac745d3051d7d0e/fa227880-fb36-4a30-a22e-cbe36863eb17/scratchpad"
+      ],
+      "port": 8777
+    }
+  ]
+}
