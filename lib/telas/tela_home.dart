@@ -370,7 +370,8 @@ class _PintorTigela extends CustomPainter {
     ..cubicTo(82, 88, 96, 68, 97, _borda)
     ..close();
 
-  static const Rect _pe = Rect.fromLTRB(36, 88, 64, 96);
+  // O pe fica vazado, so o contorno.
+  static final RRect _pe = RRect.fromLTRBR(36, 88, 64, 96, const Radius.circular(2));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -390,14 +391,14 @@ class _PintorTigela extends CustomPainter {
     // As frutas, que ficam atras da tigela.
     canvas.drawPath(_frutas(), cheio);
 
-    // A tigela por cima, macica. Pinta duas vezes de proposito:
+    // O corpo da tigela e macico. Pinta duas vezes de proposito:
     // o preenchimento enche o corpo, e o traco por fora leva a
     // silhueta ate onde antes ficava a linha de contorno.
+    // Ja o pe, logo abaixo, fica so em contorno.
     final Path tigela = _tigela();
     canvas.drawPath(tigela, cheio);
     canvas.drawPath(tigela, traco);
-    canvas.drawRect(_pe, cheio);
-    canvas.drawRect(_pe, traco);
+    canvas.drawRRect(_pe, traco);
 
     canvas.restore();
   }
