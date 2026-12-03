@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../core/chama_quadros.dart';
 import '../core/cores.dart';
@@ -78,15 +80,7 @@ class TelaHome extends StatelessWidget {
                       abrir: (context) => const TelaSono(),
                     ),
                     _CardMenu(
-                      // Garfo e faca mais o ovo, lado a lado
-                      icone: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.restaurant, color: corVermelho, size: 32),
-                          SizedBox(width: 3),
-                          Icon(Icons.egg_alt, color: corVermelho, size: 40),
-                        ],
-                      ),
+                      icone: const _IconeTigela(lado: 50, cor: corVermelho),
                       nome: 'Dieta',
                       abrir: (context) => const TelaDieta(),
                     ),
@@ -327,6 +321,86 @@ class _PintorChama extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PintorChama antigo) =>
       antigo.quadro != quadro || antigo.cor != cor;
+}
+
+// ============================================
+// ÍCONE DA TIGELA DE FRUTAS (desenhado)
+// Feito em contorno, não maciço: tigela com
+// maçã, banana e pera atrás.
+// ============================================
+class _IconeTigela extends StatelessWidget {
+  final double lado;
+  final Color cor;
+
+  const _IconeTigela({required this.lado, required this.cor});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(lado, lado),
+      painter: _PintorTigela(cor),
+    );
+  }
+}
+
+class _PintorTigela extends CustomPainter {
+  final Color cor;
+
+  _PintorTigela(this.cor);
+
+  // Graus para radianos, que é o que o Canvas usa
+  static double _rad(double graus) => graus * math.pi / 180;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+
+    final Paint traco = Paint()
+      ..color = cor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // ---- frutas, atrás da tigela ----
+    // maçã
+    canvas.drawOval(const Rect.fromLTRB(14, 22, 44, 54), traco);
+    // banana: duas curvas paralelas
+    canvas.drawArc(
+      const Rect.fromLTRB(44, 8, 78, 58),
+      _rad(185),
+      _rad(115),
+      false,
+      traco,
+    );
+    canvas.drawArc(
+      const Rect.fromLTRB(50, 14, 84, 60),
+      _rad(185),
+      _rad(115),
+      false,
+      traco,
+    );
+    // pera: corpo e cabeça
+    canvas.drawOval(const Rect.fromLTRB(66, 28, 92, 54), traco);
+    canvas.drawOval(const Rect.fromLTRB(74, 16, 88, 32), traco);
+
+    // ---- a tigela, por cima ----
+    canvas.drawArc(
+      const Rect.fromLTRB(10, 20, 90, 92),
+      _rad(0),
+      _rad(180),
+      false,
+      traco,
+    );
+    canvas.drawLine(const Offset(10, 56), const Offset(90, 56), traco);
+    canvas.drawRect(const Rect.fromLTRB(32, 84, 68, 95), traco);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _PintorTigela antigo) => antigo.cor != cor;
 }
 
 // ============================================
