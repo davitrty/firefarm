@@ -78,10 +78,14 @@ class TelaHome extends StatelessWidget {
                       abrir: (context) => const TelaSono(),
                     ),
                     _CardMenu(
-                      icone: const Icon(
-                        Icons.restaurant,
-                        color: corVermelho,
-                        size: 44,
+                      // Garfo e faca mais o ovo, lado a lado
+                      icone: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.restaurant, color: corVermelho, size: 32),
+                          SizedBox(width: 3),
+                          Icon(Icons.egg_alt, color: corVermelho, size: 40),
+                        ],
                       ),
                       nome: 'Dieta',
                       abrir: (context) => const TelaDieta(),
