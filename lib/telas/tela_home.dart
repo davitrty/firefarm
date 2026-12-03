@@ -348,8 +348,43 @@ class _PintorTigela extends CustomPainter {
 
   _PintorTigela(this.cor);
 
-  // Graus para radianos, que é o que o Canvas usa
-  static double _rad(double graus) => graus * math.pi / 180;
+  // Tudo abaixo e desenhado numa grade de 100x100 e depois
+  // esticado para o tamanho real do icone.
+  static const double _borda = 62; // altura da borda da tigela
+
+  // --- as frutas ---
+  static Path _maca() =>
+      Path()..addOval(Rect.fromCircle(center: const Offset(26, 46), radius: 15));
+
+  static Path _macaTalo() => Path()
+    ..moveTo(26, 31)
+    ..cubicTo(26, 26, 27, 24, 30, 21);
+
+  static Path _pera() => Path()
+    ..moveTo(79, 20)
+    ..cubicTo(85, 21, 87, 28, 87, 35)
+    ..cubicTo(87, 41, 93, 45, 93, 52)
+    ..cubicTo(93, 60, 87, 66, 79, 66)
+    ..cubicTo(71, 66, 65, 60, 65, 52)
+    ..cubicTo(65, 45, 71, 41, 71, 35)
+    ..cubicTo(71, 28, 73, 21, 79, 20)
+    ..close();
+
+  static Path _peraTalo() => Path()
+    ..moveTo(79, 20)
+    ..cubicTo(79, 16, 80, 14, 83, 11);
+
+  static Path _banana() => Path()
+    ..moveTo(36, 48)
+    ..cubicTo(31, 20, 48, 8, 64, 20)
+    ..cubicTo(52, 23, 42, 32, 36, 48)
+    ..close();
+
+  static Path _peDaTigela() => Path()
+    ..moveTo(40, 90)
+    ..lineTo(37, 96)
+    ..lineTo(63, 96)
+    ..lineTo(60, 90);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -359,44 +394,62 @@ class _PintorTigela extends CustomPainter {
     final Paint traco = Paint()
       ..color = cor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // ---- frutas, atrás da tigela ----
-    // maçã
-    canvas.drawOval(const Rect.fromLTRB(14, 22, 44, 54), traco);
-    // banana: duas curvas paralelas
-    canvas.drawArc(
-      const Rect.fromLTRB(44, 8, 78, 58),
-      _rad(185),
-      _rad(115),
-      false,
-      traco,
-    );
-    canvas.drawArc(
-      const Rect.fromLTRB(50, 14, 84, 60),
-      _rad(185),
-      _rad(115),
-      false,
-      traco,
-    );
-    // pera: corpo e cabeça
-    canvas.drawOval(const Rect.fromLTRB(66, 28, 92, 54), traco);
-    canvas.drawOval(const Rect.fromLTRB(74, 16, 88, 32), traco);
+    // Estas duas tintas nao pintam: elas apagam o que ja foi
+    // desenhado. E assim que a fruta da frente "tampa" a de tras,
+    // deixando um vao limpo entre os tracos.
+    final Paint apagarDentro = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.fill;
+    final Paint apagarVolta = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    // ---- a tigela, por cima ----
+    void tampar(Path forma) {
+      canvas.drawPath(forma, apagarDentro);
+      canvas.drawPath(forma, apagarVolta);
+    }
+
+    // Precisa de uma camada propria para o apagar funcionar.
+    canvas.saveLayer(const Rect.fromLTWH(0, 0, 100, 100), Paint());
+
+    // De tras para a frente: banana, pera, maca, tigela.
+    canvas.drawPath(_banana(), traco);
+
+    tampar(_pera());
+    canvas.drawPath(_pera(), traco);
+    canvas.drawPath(_peraTalo(), traco);
+
+    tampar(_maca());
+    canvas.drawPath(_maca(), traco);
+    canvas.drawPath(_macaTalo(), traco);
+
+    // Apaga o que de fruta passou da borda: o resto esta dentro da tigela.
+    canvas.drawRect(const Rect.fromLTRB(0, _borda, 100, 100), apagarDentro);
+
+    // A tigela por cima.
+    canvas.drawLine(const Offset(8, _borda), const Offset(92, _borda), traco);
     canvas.drawArc(
-      const Rect.fromLTRB(10, 20, 90, 92),
-      _rad(0),
-      _rad(180),
+      Rect.fromCenter(
+        center: const Offset(50, _borda),
+        width: 84,
+        height: 60,
+      ),
+      0,
+      math.pi,
       false,
       traco,
     );
-    canvas.drawLine(const Offset(10, 56), const Offset(90, 56), traco);
-    canvas.drawRect(const Rect.fromLTRB(32, 84, 68, 95), traco);
+    canvas.drawPath(_peDaTigela(), traco);
 
-    canvas.restore();
+    canvas.restore(); // fecha a camada
+    canvas.restore(); // fecha a escala
   }
 
   @override
