@@ -8,6 +8,7 @@ import 'tela_livro.dart';
 import 'tela_meditacao.dart';
 import 'tela_sono.dart';
 import 'tela_treino.dart';
+import 'tela_videogame.dart';
 
 // ============================================
 // TELA HOME
@@ -82,6 +83,15 @@ class TelaHome extends StatelessWidget {
                       icone: const _IconeTigela(lado: 58, cor: corVermelho),
                       nome: 'Dieta',
                       abrir: (context) => const TelaDieta(),
+                    ),
+                    _CardMenu(
+                      icone: const Icon(
+                        Icons.sports_esports,
+                        color: corVermelho,
+                        size: 46,
+                      ),
+                      nome: 'Video game',
+                      abrir: (context) => const TelaVideoGame(),
                     ),
                   ],
                 ),
