@@ -69,7 +69,7 @@ class _TelaSonoState extends State<TelaSono> {
             _CampoHora(
               etiqueta: 'HORA QUE DEITEI',
               hora: _dormir,
-              icone: Icons.king_bed,
+              icone: Icons.hotel,
               aoTocar: () async {
                 final TimeOfDay? nova =
                     await _escolherHora(_dormir, const TimeOfDay(hour: 23, minute: 0));
