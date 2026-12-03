@@ -364,10 +364,13 @@ class _PintorTigela extends CustomPainter {
 
   static const double _borda = 44; // altura da borda da tigela
 
-  static Path _parede() => Path()
+  static Path _tigela() => Path()
     ..moveTo(3, _borda)
     ..cubicTo(4, 68, 18, 88, 50, 88)
-    ..cubicTo(82, 88, 96, 68, 97, _borda);
+    ..cubicTo(82, 88, 96, 68, 97, _borda)
+    ..close();
+
+  static const Rect _pe = Rect.fromLTRB(36, 88, 64, 96);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -384,13 +387,17 @@ class _PintorTigela extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // As frutas, que ficam atras da borda.
+    // As frutas, que ficam atras da tigela.
     canvas.drawPath(_frutas(), cheio);
 
-    // A tigela por cima: borda, parede e pe.
-    canvas.drawLine(const Offset(3, _borda), const Offset(97, _borda), traco);
-    canvas.drawPath(_parede(), traco);
-    canvas.drawRect(const Rect.fromLTRB(36, 88, 64, 96), traco);
+    // A tigela por cima, macica. Pinta duas vezes de proposito:
+    // o preenchimento enche o corpo, e o traco por fora leva a
+    // silhueta ate onde antes ficava a linha de contorno.
+    final Path tigela = _tigela();
+    canvas.drawPath(tigela, cheio);
+    canvas.drawPath(tigela, traco);
+    canvas.drawRect(_pe, cheio);
+    canvas.drawRect(_pe, traco);
 
     canvas.restore();
   }
