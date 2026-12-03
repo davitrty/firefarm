@@ -4,6 +4,7 @@ import '../core/cores.dart';
 import 'tela_agua.dart';
 import 'tela_livro.dart';
 import 'tela_meditacao.dart';
+import 'tela_sono.dart';
 import 'tela_treino.dart';
 
 // ============================================
@@ -65,6 +66,15 @@ class TelaHome extends StatelessWidget {
                       ),
                       nome: 'Livro',
                       abrir: (context) => const TelaLivro(),
+                    ),
+                    _CardMenu(
+                      icone: const Icon(
+                        Icons.bedtime,
+                        color: corVermelho,
+                        size: 44,
+                      ),
+                      nome: 'Sono',
+                      abrir: (context) => const TelaSono(),
                     ),
                   ],
                 ),
