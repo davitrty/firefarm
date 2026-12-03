@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/chama_quadros.dart';
 import '../core/cores.dart';
+import '../core/moldura.dart';
 import '../core/tigela_contornos.dart';
 import 'tela_agua.dart';
 import 'tela_dieta.dart';
@@ -137,7 +138,7 @@ class _BotaoTreino extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _MolduraVermelha(
+    return Moldura(
       aoTocar: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const TelaTreino()),
       ),
@@ -231,7 +232,7 @@ class _CardMenu extends StatelessWidget {
       // Quadrado: a largura vem da fileira, a altura segue ela.
       child: AspectRatio(
         aspectRatio: 1,
-        child: _MolduraVermelha(
+        child: Moldura(
           aoTocar: () => Navigator.of(context).push(
             MaterialPageRoute(builder: abrir),
           ),
@@ -291,7 +292,7 @@ class _Calendario extends StatelessWidget {
       );
     }
 
-    return _MolduraVermelha(
+    return Moldura(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
         child: Column(
@@ -356,40 +357,6 @@ class _Dia extends StatelessWidget {
   }
 }
 
-// ============================================
-// A MOLDURA: preto com borda vermelha.
-// Tudo que é clicável na Home usa ela, para o
-// visual ficar igual em todo lugar.
-// ============================================
-class _MolduraVermelha extends StatelessWidget {
-  final Widget child;
-  // Pode ser nulo: o calendario usa a moldura sem abrir tela nenhuma.
-  final VoidCallback? aoTocar;
-
-  const _MolduraVermelha({required this.child, this.aoTocar});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: corVermelho, width: 1.6),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          splashColor: corVermelho.withValues(alpha: 0.18),
-          highlightColor: corVermelho.withValues(alpha: 0.10),
-          onTap: aoTocar,
-          child: child,
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================
 // ÍCONE DA CHAMA (desenhado, não é imagem)
