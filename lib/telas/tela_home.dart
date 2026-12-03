@@ -43,60 +43,55 @@ class TelaHome extends StatelessWidget {
               // Quadrados com o ícone. Para colocar mais um,
               // é só acrescentar outro _CardMenu nesta lista:
               // eles se arrumam sozinhos, lado a lado.
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _CardMenu(
-                      icone: const Icon(
-                        Icons.self_improvement,
-                        color: corVermelho,
-                        size: 44,
-                      ),
-                      nome: 'Meditação',
-                      abrir: (context) => const TelaMeditacao(),
+              _GradeCards(
+                children: [
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.self_improvement,
+                      color: corVermelho,
+                      size: 52,
                     ),
-                    _CardMenu(
-                      icone: const Icon(Icons.local_drink, color: corVermelho, size: 44),
-                      nome: 'Água',
-                      abrir: (context) => const TelaAgua(),
+                    nome: 'Meditação',
+                    abrir: (context) => const TelaMeditacao(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(Icons.local_drink, color: corVermelho, size: 52),
+                    nome: 'Água',
+                    abrir: (context) => const TelaAgua(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.menu_book,
+                      color: corVermelho,
+                      size: 52,
                     ),
-                    _CardMenu(
-                      icone: const Icon(
-                        Icons.menu_book,
-                        color: corVermelho,
-                        size: 44,
-                      ),
-                      nome: 'Livro',
-                      abrir: (context) => const TelaLivro(),
+                    nome: 'Livro',
+                    abrir: (context) => const TelaLivro(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.bedtime,
+                      color: corVermelho,
+                      size: 52,
                     ),
-                    _CardMenu(
-                      icone: const Icon(
-                        Icons.bedtime,
-                        color: corVermelho,
-                        size: 44,
-                      ),
-                      nome: 'Sono',
-                      abrir: (context) => const TelaSono(),
+                    nome: 'Sono',
+                    abrir: (context) => const TelaSono(),
+                  ),
+                  _CardMenu(
+                    icone: const _IconeTigela(lado: 68, cor: corVermelho),
+                    nome: 'Dieta',
+                    abrir: (context) => const TelaDieta(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.sports_esports,
+                      color: corVermelho,
+                      size: 54,
                     ),
-                    _CardMenu(
-                      icone: const _IconeTigela(lado: 58, cor: corVermelho),
-                      nome: 'Dieta',
-                      abrir: (context) => const TelaDieta(),
-                    ),
-                    _CardMenu(
-                      icone: const Icon(
-                        Icons.sports_esports,
-                        color: corVermelho,
-                        size: 46,
-                      ),
-                      nome: 'Video game',
-                      abrir: (context) => const TelaVideoGame(),
-                    ),
-                  ],
-                ),
+                    nome: 'Video game',
+                    abrir: (context) => const TelaVideoGame(),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 14),
@@ -173,12 +168,54 @@ class _BotaoTreino extends StatelessWidget {
 // O nome não aparece na tela: serve para o
 // leitor de tela dizer o que é o botão.
 // ============================================
+// ============================================
+// A GRADE DOS CARDS
+// Três por fileira, dividindo a largura da tela
+// entre eles: assim não sobra espaço na direita.
+// Pôr mais um card é só acrescentar na lista.
+// ============================================
+class _GradeCards extends StatelessWidget {
+  static const int _porFileira = 3;
+  static const double _vao = 12;
+
+  final List<Widget> children;
+
+  const _GradeCards({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> fileiras = <Widget>[];
+
+    for (int i = 0; i < children.length; i += _porFileira) {
+      final int fim =
+          i + _porFileira > children.length ? children.length : i + _porFileira;
+      final List<Widget> daVez = children.sublist(i, fim);
+
+      final List<Widget> colunas = <Widget>[];
+      for (int k = 0; k < _porFileira; k++) {
+        if (k > 0) colunas.add(const SizedBox(width: _vao));
+        // A última fileira pode vir incompleta: o lugar que
+        // sobra fica vazio, mas continua ocupando a coluna,
+        // senão os cards esticariam para preencher.
+        colunas.add(
+          Expanded(child: k < daVez.length ? daVez[k] : const SizedBox()),
+        );
+      }
+
+      if (fileiras.isNotEmpty) fileiras.add(const SizedBox(height: _vao));
+      fileiras.add(
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: colunas),
+      );
+    }
+
+    return Column(children: fileiras);
+  }
+}
+
 class _CardMenu extends StatelessWidget {
   final Widget icone;
   final String nome;
   final Widget Function(BuildContext) abrir;
-
-  static const double _lado = 100;
 
   const _CardMenu({
     required this.icone,
@@ -191,9 +228,9 @@ class _CardMenu extends StatelessWidget {
     return Semantics(
       label: nome,
       button: true,
-      child: SizedBox(
-        width: _lado,
-        height: _lado,
+      // Quadrado: a largura vem da fileira, a altura segue ela.
+      child: AspectRatio(
+        aspectRatio: 1,
         child: _MolduraVermelha(
           aoTocar: () => Navigator.of(context).push(
             MaterialPageRoute(builder: abrir),
@@ -205,11 +242,6 @@ class _CardMenu extends StatelessWidget {
   }
 }
 
-// ============================================
-// A MOLDURA: preto com borda vermelha.
-// Tudo que é clicável na Home usa ela, para o
-// visual ficar igual em todo lugar.
-// ============================================
 // ============================================
 // CALENDÁRIO DO MÊS
 // Mostra o mês de hoje, com o dia de hoje marcado.
@@ -324,6 +356,11 @@ class _Dia extends StatelessWidget {
   }
 }
 
+// ============================================
+// A MOLDURA: preto com borda vermelha.
+// Tudo que é clicável na Home usa ela, para o
+// visual ficar igual em todo lugar.
+// ============================================
 class _MolduraVermelha extends StatelessWidget {
   final Widget child;
   // Pode ser nulo: o calendario usa a moldura sem abrir tela nenhuma.
