@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/noites.dart';
@@ -111,45 +112,12 @@ class _TelaSonoState extends State<TelaSono> {
 
   // Pergunta antes de apagar: arrastar sem querer é fácil,
   // e a noite apagada não volta.
-  Future<bool> _confirmarApagar(Noite n) async {
-    final bool? sim = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        backgroundColor: corCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: corVermelho, width: 1.6),
-        ),
-        title: Text(
-          'Apagar esta noite?',
-          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          '${_ItemNoite._data(n.acordou)}\n'
-          '${_ItemNoite._hora(n.deitou)} às ${_ItemNoite._hora(n.acordou)}',
-          style: estiloTexto(cor: corCinza, tamanho: 14),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'CANCELAR',
-              style: estiloTexto(cor: corCinza, tamanho: 14),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'APAGAR',
-              style: estiloTexto(cor: corVermelho, tamanho: 14)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-    return sim ?? false;
-  }
+  Future<bool> _confirmarApagar(Noite n) => perguntarSeApaga(
+        context,
+        titulo: 'Apagar esta noite?',
+        detalhe: '${_ItemNoite._data(n.acordou)}\n'
+            '${_ItemNoite._hora(n.deitou)} às ${_ItemNoite._hora(n.acordou)}',
+      );
 
   Future<void> _apagar(Noite n) async {
     final List<Noite> novas = List<Noite>.from(_noites)..remove(n);
@@ -189,7 +157,7 @@ class _TelaSonoState extends State<TelaSono> {
                         '${n.acordou.toIso8601String()}',
                       ),
                       direction: DismissDirection.endToStart,
-                      background: const _FundoApagar(),
+                      background: const FundoApagar(),
                       confirmDismiss: (_) => _confirmarApagar(n),
                       onDismissed: (_) => _apagar(n),
                       child: _ItemNoite(noite: n),
@@ -265,30 +233,6 @@ class _AindaNada extends StatelessWidget {
   }
 }
 
-// ============================================
-// O FUNDO QUE APARECE AO ARRASTAR
-// Fica atrás do item, encostado na direita.
-// ============================================
-class _FundoApagar extends StatelessWidget {
-  const _FundoApagar();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: corVermelho,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete, color: Colors.black, size: 26),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================
 // UMA NOITE NA LISTA

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/meditacoes.dart';
 import '../core/moldura.dart';
@@ -116,42 +117,12 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
     });
   }
 
-  Future<bool> _confirmarApagar(Sessao s) async {
-    final bool? sim = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        backgroundColor: corCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: corVermelho, width: 1.6),
-        ),
-        title: Text(
-          'Apagar esta sessão?',
-          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          '${_ItemSessao.quandoEmTexto(s.quando)}\n${s.minutos} minutos',
-          style: estiloTexto(cor: corCinza, tamanho: 14),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('CANCELAR',
-                style: estiloTexto(cor: corCinza, tamanho: 14)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'APAGAR',
-              style: estiloTexto(cor: corVermelho, tamanho: 14)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-    return sim ?? false;
-  }
+  Future<bool> _confirmarApagar(Sessao s) => perguntarSeApaga(
+        context,
+        titulo: 'Apagar esta sessão?',
+        detalhe: '${_ItemSessao.quandoEmTexto(s.quando)}\n'
+            '${s.minutos} minutos',
+      );
 
   Future<void> _apagar(Sessao s) async {
     final List<Sessao> novas = List<Sessao>.from(_sessoes)..remove(s);
@@ -202,7 +173,7 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
                       // Flutter se perde sobre qual item saiu da lista.
                       key: ValueKey<String>(s.quando.toIso8601String()),
                       direction: DismissDirection.endToStart,
-                      background: const _FundoApagar(),
+                      background: const FundoApagar(),
                       confirmDismiss: (_) => _confirmarApagar(s),
                       onDismissed: (_) => _apagar(s),
                       child: _ItemSessao(sessao: s),
@@ -411,29 +382,6 @@ class _BotoesDoCronometro extends StatelessWidget {
   }
 }
 
-// ============================================
-// O FUNDO QUE APARECE AO ARRASTAR
-// ============================================
-class _FundoApagar extends StatelessWidget {
-  const _FundoApagar();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: corVermelho,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete, color: Colors.black, size: 26),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================
 // UMA SESSÃO NA LISTA

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/livros.dart';
 import '../core/moldura.dart';
@@ -124,42 +125,12 @@ class _TelaLivroState extends State<TelaLivro> {
   }
 
   // ---- apagar ----
-  Future<bool> _confirmarApagar(Livro l) async {
-    final bool? sim = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        backgroundColor: corCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: corVermelho, width: 1.6),
-        ),
-        title: Text(
-          'Apagar este livro?',
-          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          '${l.nome}\npágina ${l.lida} de ${l.paginas}',
-          style: estiloTexto(cor: corCinza, tamanho: 14),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('CANCELAR',
-                style: estiloTexto(cor: corCinza, tamanho: 14)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'APAGAR',
-              style: estiloTexto(cor: corVermelho, tamanho: 14)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-    return sim ?? false;
-  }
+  Future<bool> _confirmarApagar(Livro l) => perguntarSeApaga(
+        context,
+        titulo: 'Apagar este livro?',
+        detalhe: '${l.nome}\n'
+            'página ${l.lida} de ${l.paginas}',
+      );
 
   Future<void> _apagar(Livro l) async {
     await _guardar(<Livro>[
@@ -194,7 +165,7 @@ class _TelaLivroState extends State<TelaLivro> {
                     Dismissible(
                       key: ValueKey<String>(l.id),
                       direction: DismissDirection.endToStart,
-                      background: const _FundoApagar(),
+                      background: const FundoApagar(),
                       confirmDismiss: (_) => _confirmarApagar(l),
                       onDismissed: (_) => _apagar(l),
                       child: _ItemLivro(
@@ -368,29 +339,6 @@ class _AindaNada extends StatelessWidget {
   }
 }
 
-// ============================================
-// O FUNDO QUE APARECE AO ARRASTAR
-// ============================================
-class _FundoApagar extends StatelessWidget {
-  const _FundoApagar();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: corVermelho,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete, color: Colors.black, size: 26),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================
 // UM LIVRO NA LISTA

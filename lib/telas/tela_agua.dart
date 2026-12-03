@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/copos.dart';
+import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 
@@ -53,42 +54,11 @@ class _TelaAguaState extends State<TelaAgua> {
     });
   }
 
-  Future<bool> _confirmarApagar(Copo c) async {
-    final bool? sim = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        backgroundColor: corCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: corVermelho, width: 1.6),
-        ),
-        title: Text(
-          'Apagar este copo?',
-          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          _ItemCopo.quandoEmTexto(c.quando),
-          style: estiloTexto(cor: corCinza, tamanho: 14),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('CANCELAR',
-                style: estiloTexto(cor: corCinza, tamanho: 14)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'APAGAR',
-              style: estiloTexto(cor: corVermelho, tamanho: 14)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-    return sim ?? false;
-  }
+  Future<bool> _confirmarApagar(Copo c) => perguntarSeApaga(
+        context,
+        titulo: 'Apagar este copo?',
+        detalhe: _ItemCopo.quandoEmTexto(c.quando),
+      );
 
   Future<void> _apagar(Copo c) async {
     final List<Copo> novos = List<Copo>.from(_copos)..remove(c);
@@ -125,7 +95,7 @@ class _TelaAguaState extends State<TelaAgua> {
                       // Flutter se perde sobre qual item saiu da lista.
                       key: ValueKey<String>(c.quando.toIso8601String()),
                       direction: DismissDirection.endToStart,
-                      background: const _FundoApagar(),
+                      background: const FundoApagar(),
                       confirmDismiss: (_) => _confirmarApagar(c),
                       onDismissed: (_) => _apagar(c),
                       child: _ItemCopo(copo: c),
@@ -205,29 +175,6 @@ class _AindaNada extends StatelessWidget {
   }
 }
 
-// ============================================
-// O FUNDO QUE APARECE AO ARRASTAR
-// ============================================
-class _FundoApagar extends StatelessWidget {
-  const _FundoApagar();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: corVermelho,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete, color: Colors.black, size: 26),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================
 // UM COPO NA LISTA
