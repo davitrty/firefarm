@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
+import '../core/noites.dart';
 
 // ============================================
 // TELA DE SONO
-// Aberta pelo card de sono da Home.
-// Guarda a hora que deitou e a hora que acordou.
-// É a hora de deitar, e não a de pegar no sono:
+// Cada noite vira um registro: a hora que deitou,
+// a hora que acordou e quantas horas deu.
+// A lista fica gravada no celular.
+//
+// É a hora de DEITAR, não a de pegar no sono:
 // essa ninguém consegue marcar, já está dormindo.
-// Por enquanto só enquanto o app está aberto:
-// ainda não salva no celular.
 // ============================================
 class TelaSono extends StatefulWidget {
   const TelaSono({super.key});
@@ -19,16 +20,35 @@ class TelaSono extends StatefulWidget {
 }
 
 class _TelaSonoState extends State<TelaSono> {
-  TimeOfDay? _dormir;
-  TimeOfDay? _acordar;
+  List<Noite> _noites = <Noite>[];
+  bool _carregando = true;
 
-  // Abre o reloginho e devolve o que o usuário escolheu.
-  // Volta nulo se ele cancelar, e aí nada muda.
-  Future<TimeOfDay?> _escolherHora(TimeOfDay? atual, TimeOfDay padrao) {
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final List<Noite> lidas = await GuardaNoites.ler();
+    if (!mounted) return;
+    setState(() {
+      _noites = lidas;
+      _ordenar();
+      _carregando = false;
+    });
+  }
+
+  // Mais recente em cima.
+  void _ordenar() =>
+      _noites.sort((Noite a, Noite b) => b.acordou.compareTo(a.acordou));
+
+  // Abre o reloginho. Volta nulo se o usuário cancelar.
+  Future<TimeOfDay?> _perguntarHora(String titulo, TimeOfDay padrao) {
     return showTimePicker(
       context: context,
-      initialTime: atual ?? padrao,
-      helpText: '',
+      initialTime: padrao,
+      helpText: titulo,
       cancelText: 'CANCELAR',
       confirmText: 'OK',
       builder: (BuildContext context, Widget? filho) {
@@ -50,6 +70,45 @@ class _TelaSonoState extends State<TelaSono> {
     );
   }
 
+  Future<void> _marcarNoite() async {
+    final TimeOfDay? deitou = await _perguntarHora(
+      'QUE HORAS VOCÊ DEITOU?',
+      const TimeOfDay(hour: 23, minute: 0),
+    );
+    if (deitou == null || !mounted) return;
+
+    final TimeOfDay? acordou = await _perguntarHora(
+      'QUE HORAS VOCÊ ACORDOU?',
+      const TimeOfDay(hour: 7, minute: 0),
+    );
+    if (acordou == null || !mounted) return;
+
+    final DateTime agora = DateTime.now();
+    final DateTime hora0 = DateTime(agora.year, agora.month, agora.day);
+
+    // Acordar é hoje. Se a hora de deitar for maior ou igual à de
+    // acordar, é porque a noite virou o dia: deitou ontem.
+    final int minutosDeitou = deitou.hour * 60 + deitou.minute;
+    final int minutosAcordou = acordou.hour * 60 + acordou.minute;
+
+    final DateTime fim =
+        hora0.add(Duration(hours: acordou.hour, minutes: acordou.minute));
+    final DateTime inicio = hora0
+        .subtract(Duration(days: minutosDeitou >= minutosAcordou ? 1 : 0))
+        .add(Duration(hours: deitou.hour, minutes: deitou.minute));
+
+    final List<Noite> novas = <Noite>[
+      ..._noites,
+      Noite(deitou: inicio, acordou: fim),
+    ];
+    await GuardaNoites.salvar(novas);
+    if (!mounted) return;
+    setState(() {
+      _noites = novas;
+      _ordenar();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,30 +121,49 @@ class _TelaSonoState extends State<TelaSono> {
         foregroundColor: Colors.white,
         title: Text('SONO', style: estiloTitulao(tamanho: 26)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: <Widget>[
-            _CampoHora(
-              etiqueta: 'HORA QUE DEITEI',
-              hora: _dormir,
-              icone: Icons.hotel,
-              aoTocar: () async {
-                final TimeOfDay? nova =
-                    await _escolherHora(_dormir, const TimeOfDay(hour: 23, minute: 0));
-                if (nova != null) setState(() => _dormir = nova);
-              },
+      body: _carregando
+          ? const SizedBox()
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                _BotaoMarcar(aoTocar: _marcarNoite),
+                const SizedBox(height: 18),
+                if (_noites.isEmpty)
+                  const _AindaNada()
+                else
+                  for (final Noite n in _noites) ...<Widget>[
+                    _ItemNoite(noite: n),
+                    const SizedBox(height: 10),
+                  ],
+              ],
             ),
-            const SizedBox(height: 12),
-            _CampoHora(
-              etiqueta: 'HORA QUE ACORDEI',
-              hora: _acordar,
-              icone: Icons.wb_sunny,
-              aoTocar: () async {
-                final TimeOfDay? nova =
-                    await _escolherHora(_acordar, const TimeOfDay(hour: 7, minute: 0));
-                if (nova != null) setState(() => _acordar = nova);
-              },
+    );
+  }
+}
+
+// ============================================
+// O BOTÃO DE MARCAR UMA NOITE
+// ============================================
+class _BotaoMarcar extends StatelessWidget {
+  final VoidCallback aoTocar;
+
+  const _BotaoMarcar({required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Moldura(
+      aoTocar: aoTocar,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(Icons.add, color: corVermelho, size: 26),
+            const SizedBox(width: 10),
+            Text(
+              'MARCAR UMA NOITE',
+              style: estiloTexto(cor: corVermelho, tamanho: 15)
+                  .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1),
             ),
           ],
         ),
@@ -95,63 +173,108 @@ class _TelaSonoState extends State<TelaSono> {
 }
 
 // ============================================
-// UM CAMPO DE HORA
-// A etiqueta em cima, a hora grande embaixo.
-// Tocar abre o reloginho.
+// QUANDO AINDA NÃO TEM NENHUMA NOITE
 // ============================================
-class _CampoHora extends StatelessWidget {
-  final String etiqueta;
-  final TimeOfDay? hora;
-  final IconData icone;
-  final VoidCallback aoTocar;
+class _AindaNada extends StatelessWidget {
+  const _AindaNada();
 
-  const _CampoHora({
-    required this.etiqueta,
-    required this.hora,
-    required this.icone,
-    required this.aoTocar,
-  });
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Column(
+        children: <Widget>[
+          Icon(Icons.hotel, color: corCinza.withValues(alpha: 0.4), size: 56),
+          const SizedBox(height: 14),
+          Text(
+            'Nenhuma noite marcada ainda.',
+            textAlign: TextAlign.center,
+            style: estiloTexto(cor: corCinza, tamanho: 14),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================
+// UMA NOITE NA LISTA
+// A data e os dois horários na esquerda,
+// o total de horas grande na direita.
+// ============================================
+class _ItemNoite extends StatelessWidget {
+  final Noite noite;
+
+  const _ItemNoite({required this.noite});
+
+  static const List<String> _diasDaSemana = <String>[
+    'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM',
+  ];
+  static const List<String> _meses = <String>[
+    'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN',
+    'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ',
+  ];
 
   // 7h5 vira 07:05. O padLeft é o que põe o zero na frente.
-  static String _emTexto(TimeOfDay? h) {
-    if (h == null) return '--:--';
-    final String hh = h.hour.toString().padLeft(2, '0');
-    final String mm = h.minute.toString().padLeft(2, '0');
+  static String _hora(DateTime d) {
+    final String hh = d.hour.toString().padLeft(2, '0');
+    final String mm = d.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
+  }
+
+  static String _data(DateTime d) {
+    // weekday vem com segunda = 1, e a lista começa em SEG.
+    final String dia = _diasDaSemana[d.weekday - 1];
+    return '$dia · ${d.day} ${_meses[d.month - 1]}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool vazio = hora == null;
+    final Duration d = noite.duracao;
+    final int horas = d.inHours;
+    final int minutos = d.inMinutes % 60;
 
     return Moldura(
-      aoTocar: aoTocar,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
         child: Row(
           children: <Widget>[
-            Icon(icone, color: corVermelho, size: 34),
-            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(etiqueta, style: estiloEtiqueta()),
-                  const SizedBox(height: 4),
-                  Text(
-                    _emTexto(hora),
-                    style: estiloNumero(
-                      cor: vazio ? corCinza : Colors.white,
-                      tamanho: 40,
-                    ),
+                  Text(_data(noite.acordou), style: estiloEtiqueta()),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      const Icon(Icons.hotel, color: corVermelho, size: 17),
+                      const SizedBox(width: 6),
+                      Text(_hora(noite.deitou), style: estiloTexto(tamanho: 15)),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.arrow_forward, color: corCinza, size: 15),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.wb_sunny, color: corVermelho, size: 17),
+                      const SizedBox(width: 6),
+                      Text(_hora(noite.acordou), style: estiloTexto(tamanho: 15)),
+                    ],
                   ),
                 ],
               ),
             ),
-            Icon(
-              Icons.edit,
-              color: corCinza.withValues(alpha: 0.7),
-              size: 20,
+            const SizedBox(width: 12),
+            // O total de horas, que é o motivo da tela existir.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Text('$horas', style: estiloNumero(tamanho: 32)),
+                Text('h', style: estiloTexto(cor: corCinza, tamanho: 15)),
+                const SizedBox(width: 4),
+                Text(
+                  minutos.toString().padLeft(2, '0'),
+                  style: estiloNumero(tamanho: 20),
+                ),
+              ],
             ),
           ],
         ),
