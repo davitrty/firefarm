@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/chama_quadros.dart';
 import '../core/cores.dart';
 import 'tela_agua.dart';
+import 'tela_dieta.dart';
 import 'tela_livro.dart';
 import 'tela_meditacao.dart';
 import 'tela_sono.dart';
@@ -75,6 +76,15 @@ class TelaHome extends StatelessWidget {
                       ),
                       nome: 'Sono',
                       abrir: (context) => const TelaSono(),
+                    ),
+                    _CardMenu(
+                      icone: const Icon(
+                        Icons.restaurant,
+                        color: corVermelho,
+                        size: 44,
+                      ),
+                      nome: 'Dieta',
+                      abrir: (context) => const TelaDieta(),
                     ),
                   ],
                 ),
