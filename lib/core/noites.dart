@@ -3,28 +3,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // ============================================
 // UMA NOITE DE SONO
-// Guarda a hora que deitou e a hora que acordou,
-// cada uma com a sua data. É por causa da data
+// A hora que deitou é marcada na hora de deitar.
+// A hora que acordou só chega de manhã: até lá a
+// noite fica ABERTA, com acordou em nulo.
+//
+// Cada hora guarda a sua data inteira. É por isso
 // que a conta funciona quando a noite vira o dia:
 // deitou dia 3 às 23h, acordou dia 4 às 7h.
 // ============================================
 class Noite {
   final DateTime deitou;
-  final DateTime acordou;
+  final DateTime? acordou;
 
-  const Noite({required this.deitou, required this.acordou});
+  const Noite({required this.deitou, this.acordou});
 
-  Duration get duracao => acordou.difference(deitou);
+  // Ainda dormindo: falta marcar que acordou.
+  bool get aberta => acordou == null;
+
+  Duration? get duracao => acordou?.difference(deitou);
+
+  // Fecha a noite na hora escolhida.
+  Noite comAcordar(DateTime hora) => Noite(deitou: deitou, acordou: hora);
 
   Map<String, dynamic> paraMapa() => <String, dynamic>{
         'deitou': deitou.toIso8601String(),
-        'acordou': acordou.toIso8601String(),
+        if (acordou != null) 'acordou': acordou!.toIso8601String(),
       };
 
-  static Noite doMapa(Map<String, dynamic> m) => Noite(
-        deitou: DateTime.parse(m['deitou'] as String),
-        acordou: DateTime.parse(m['acordou'] as String),
-      );
+  static Noite doMapa(Map<String, dynamic> m) {
+    final Object? a = m['acordou'];
+    return Noite(
+      deitou: DateTime.parse(m['deitou'] as String),
+      acordou: a is String ? DateTime.parse(a) : null,
+    );
+  }
 }
 
 // ============================================
