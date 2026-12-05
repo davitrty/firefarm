@@ -1,4 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Para falar com o GitHub e ver se tem versao nova.
+         O Flutter so poe isso sozinho na versao de teste:
+         na versao final tem que estar aqui, senao o app fica
+         sem internet nenhuma. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Para abrir o instalador do Android com o APK baixado.
+         O celular ainda vai perguntar ao usuario, uma vez. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:label="FireFarm"
         android:name="${applicationName}"

@@ -3,6 +3,7 @@ import '../core/chama_quadros.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/tigela_contornos.dart';
+import 'atualizar.dart';
 import 'tela_agua.dart';
 import 'tela_dieta.dart';
 import 'tela_livro.dart';
@@ -100,7 +101,12 @@ class TelaHome extends StatelessWidget {
               // ---- CALENDÁRIO ----
               const _Calendario(),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+
+              // ---- ATUALIZAR ----
+              const BotaoAtualizar(),
+
+              const SizedBox(height: 8),
             ],
           ),
         ),
