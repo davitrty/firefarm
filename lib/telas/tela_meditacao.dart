@@ -89,12 +89,119 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
     });
   }
 
-  void _parar() {
-    _relogio?.cancel();
+  void _zerar() {
     setState(() {
       _rodando = false;
       _faltam = _minutos * 60;
     });
+  }
+
+  // Guarda a sessao e volta o cronometro ao comeco.
+  Future<void> _anotar(int minutos) async {
+    final List<Sessao> novas = <Sessao>[
+      ..._sessoes,
+      Sessao(quando: DateTime.now(), minutos: minutos),
+    ];
+    await GuardaMeditacoes.salvar(novas);
+    if (!mounted) return;
+    setState(() {
+      _sessoes = novas;
+      _ordenar();
+    });
+  }
+
+  // Parar no meio nao joga fora o que ja foi feito:
+  // o app pergunta se quer guardar o tempo que passou.
+  Future<void> _parar() async {
+    _relogio?.cancel();
+    setState(() => _rodando = false);
+
+    final int feitos = (_minutos * 60 - _faltam) ~/ 60;
+    if (feitos < 1) {
+      _zerar();
+      return;
+    }
+
+    final bool? salvar = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: corCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: corVermelho, width: 1.6),
+        ),
+        title: Text(
+          'Guardar o que você meditou?',
+          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Você parou com $feitos '
+          '${feitos == 1 ? "minuto" : "minutos"} feitos.',
+          style: estiloTexto(cor: corCinza, tamanho: 14),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'DESCARTAR',
+              style: estiloTexto(cor: corCinza, tamanho: 14),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'GUARDAR',
+              style: estiloTexto(cor: corVermelho, tamanho: 14)
+                  .copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (salvar == true) await _anotar(feitos);
+    if (mounted) _zerar();
+  }
+
+  // Para quando meditou fora do app e so quer anotar.
+  Future<void> _anotarSemCronometro() async {
+    final bool? sim = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        backgroundColor: corCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: corVermelho, width: 1.6),
+        ),
+        title: Text(
+          'Anotar $_minutos minutos?',
+          style: estiloTexto(tamanho: 17).copyWith(fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Entra na lista agora, sem passar pelo cronômetro.\n'
+          'Para mudar o tempo, escolha outro número acima.',
+          style: estiloTexto(cor: corCinza, tamanho: 14),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'CANCELAR',
+              style: estiloTexto(cor: corCinza, tamanho: 14),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'ANOTAR',
+              style: estiloTexto(cor: corVermelho, tamanho: 14)
+                  .copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sim == true) await _anotar(_minutos);
   }
 
   Future<void> _terminar() async {
@@ -103,18 +210,8 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
     SystemSound.play(SystemSoundType.alert);
     HapticFeedback.heavyImpact();
 
-    final List<Sessao> novas = <Sessao>[
-      ..._sessoes,
-      Sessao(quando: DateTime.now(), minutos: _minutos),
-    ];
-    await GuardaMeditacoes.salvar(novas);
-    if (!mounted) return;
-    setState(() {
-      _sessoes = novas;
-      _ordenar();
-      _rodando = false;
-      _faltam = _minutos * 60;
-    });
+    await _anotar(_minutos);
+    if (mounted) _zerar();
   }
 
   Future<bool> _confirmarApagar(Sessao s) => perguntarSeApaga(
@@ -163,7 +260,25 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
                   aoComecarOuPausar: _comecarOuPausar,
                   aoParar: _parar,
                 ),
-                const SizedBox(height: 30),
+                // Para quem meditou fora do app: o cronômetro
+                // não pode ser a única forma de registrar.
+                if (!_rodando && !_comecou) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton(
+                      onPressed: _anotarSemCronometro,
+                      child: Text(
+                        'JÁ MEDITEI, SÓ QUERO ANOTAR',
+                        style: estiloTexto(cor: corCinza, tamanho: 12)
+                            .copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
                 if (_sessoes.isNotEmpty) ...<Widget>[
                   Text('SESSÕES', style: estiloEtiqueta()),
                   const SizedBox(height: 12),
