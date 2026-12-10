@@ -6,7 +6,9 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/treinos.dart';
+import '../core/treinos_feitos.dart';
 import 'tela_criar_exercicio.dart';
+import 'tela_executar_treino.dart';
 
 // ============================================
 // UM TREINO POR DENTRO
@@ -33,6 +35,34 @@ class TelaUmTreino extends StatefulWidget {
 
 class _TelaUmTreinoState extends State<TelaUmTreino> {
   late Treino _treino = widget.treino;
+  List<TreinoFeito> _feitos = <TreinoFeito>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _lerFeitos();
+  }
+
+  Future<void> _lerFeitos() async {
+    final List<TreinoFeito> todos = await GuardaTreinosFeitos.ler();
+    if (!mounted) return;
+    setState(() {
+      _feitos = todos
+          .where((TreinoFeito f) => f.treinoId == _treino.id)
+          .toList()
+        ..sort((TreinoFeito a, TreinoFeito b) => b.quando.compareTo(a.quando));
+    });
+  }
+
+  Future<void> _comecar() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TelaExecutarTreino(treino: _treino),
+      ),
+    );
+    // Voltou do treino: relê para o contador ficar certo.
+    await _lerFeitos();
+  }
 
   Future<void> _guardar(Treino novo) async {
     setState(() => _treino = novo);
@@ -103,6 +133,11 @@ class _TelaUmTreinoState extends State<TelaUmTreino> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          // Só faz sentido começar se houver exercício.
+          if (lista.isNotEmpty) ...<Widget>[
+            _BotaoComecar(aoTocar: _comecar, feitos: _feitos),
+            const SizedBox(height: 10),
+          ],
           Moldura(
             aoTocar: _adicionar,
             child: Padding(
@@ -167,6 +202,67 @@ class _TelaUmTreinoState extends State<TelaUmTreino> {
           ],
           const SizedBox(height: 20),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================
+// O BOTÃO DE COMEÇAR
+// Mostra também quantas vezes este treino já
+// foi feito, que é o que dá sentido ao histórico.
+// ============================================
+class _BotaoComecar extends StatelessWidget {
+  final VoidCallback aoTocar;
+  final List<TreinoFeito> feitos;
+
+  const _BotaoComecar({required this.aoTocar, required this.feitos});
+
+  static const List<String> _dias = <String>[
+    'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM',
+  ];
+  static const List<String> _meses = <String>[
+    'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN',
+    'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final String embaixo;
+    if (feitos.isEmpty) {
+      embaixo = 'nunca feito ainda';
+    } else {
+      final DateTime d = feitos.first.quando;
+      // weekday vem com segunda = 1, e a lista começa em SEG.
+      final String quando =
+          '${_dias[d.weekday - 1]} ${d.day} ${_meses[d.month - 1]}';
+      embaixo = feitos.length == 1
+          ? 'feito 1 vez · último em $quando'
+          : 'feito ${feitos.length} vezes · último em $quando';
+    }
+
+    return Moldura(
+      aoTocar: aoTocar,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Column(
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Icon(Icons.play_arrow, color: corVermelho, size: 28),
+                const SizedBox(width: 10),
+                Text(
+                  'COMEÇAR TREINO',
+                  style: estiloTexto(cor: corVermelho, tamanho: 16)
+                      .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(embaixo, style: estiloTexto(cor: corCinza, tamanho: 12)),
+          ],
+        ),
       ),
     );
   }
