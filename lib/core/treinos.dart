@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fotos.dart';
 
 // ============================================
 // SÃO DOIS NÍVEIS:
@@ -135,30 +135,12 @@ class GuardaTreinos {
     );
   }
 
-  // Traz a foto escolhida para dentro do app e devolve o
-  // novo caminho. A partir daqui a imagem é nossa: mexer
-  // na galeria não afeta mais o exercício.
-  static Future<String> guardarImagem(String origem) async {
-    final Directory pasta = await getApplicationDocumentsDirectory();
-    final Directory fotos = Directory('${pasta.path}/treinos');
-    if (!await fotos.exists()) await fotos.create(recursive: true);
+  // As duas abaixo só repassam para core/fotos.dart, que é
+  // onde a dieta também guarda as fotos dela.
+  static Future<String> guardarImagem(String origem) =>
+      Fotos.guardar(origem, 'treinos');
 
-    final String fim = origem.contains('.') ? origem.split('.').last : 'jpg';
-    final String destino =
-        '${fotos.path}/${DateTime.now().microsecondsSinceEpoch}.$fim';
-    await File(origem).copy(destino);
-    return destino;
-  }
+  static Future<void> apagarImagem(String? caminho) =>
+      Fotos.apagar(caminho);
 
-  // Apaga a foto junto com o exercício, senão ela fica
-  // ocupando espaço no celular para sempre.
-  static Future<void> apagarImagem(String? caminho) async {
-    if (caminho == null) return;
-    try {
-      final File f = File(caminho);
-      if (await f.exists()) await f.delete();
-    } catch (_) {
-      // Se não der para apagar, não vale quebrar nada por isso.
-    }
-  }
 }
