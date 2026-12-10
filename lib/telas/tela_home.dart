@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../core/chama_quadros.dart';
 import '../core/cores.dart';
+import '../core/missoes.dart';
 import '../core/moldura.dart';
 import '../core/tigela_contornos.dart';
 import 'atualizar.dart';
+import 'missao.dart';
 import 'tela_agua.dart';
 import 'tela_dieta.dart';
 import 'tela_livro.dart';
@@ -17,8 +19,17 @@ import 'tela_videogame.dart';
 // Botão TREINO no canto superior direito e,
 // embaixo, a lista de cards do app.
 // ============================================
-class TelaHome extends StatelessWidget {
+class TelaHome extends StatefulWidget {
   const TelaHome({super.key});
+
+  @override
+  State<TelaHome> createState() => _TelaHomeState();
+}
+
+class _TelaHomeState extends State<TelaHome> {
+  // Os dias em que a missão foi cumprida. Vem do card
+  // de missão e desce para o calendário marcar o check.
+  Set<String> _cumpridos = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +50,15 @@ class TelaHome extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 26),
+              const SizedBox(height: 20),
+
+              // ---- MISSÃO DO DIA ----
+              CardMissao(
+                aoMudar: (Set<String> dias) =>
+                    setState(() => _cumpridos = dias),
+              ),
+
+              const SizedBox(height: 14),
 
               // ---- CARDS ----
               // Quadrados com o ícone. Para colocar mais um,
@@ -99,7 +118,7 @@ class TelaHome extends StatelessWidget {
               const SizedBox(height: 14),
 
               // ---- CALENDÁRIO ----
-              const _Calendario(),
+              _Calendario(cumpridos: _cumpridos),
 
               const SizedBox(height: 10),
 
@@ -255,7 +274,10 @@ class _CardMenu extends StatelessWidget {
 // Ainda não guarda nada: é só o calendário na tela.
 // ============================================
 class _Calendario extends StatelessWidget {
-  const _Calendario();
+  // Os dias com a missão cumprida, como "2026-12-10".
+  final Set<String> cumpridos;
+
+  const _Calendario({required this.cumpridos});
 
   static const List<String> _meses = [
     'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
@@ -280,7 +302,13 @@ class _Calendario extends StatelessWidget {
     final List<Widget> celulas = <Widget>[
       for (int i = 0; i < vazios; i++) const SizedBox(height: _Dia.altura),
       for (int d = 1; d <= diasNoMes; d++)
-        _Dia(numero: d, ehHoje: d == hoje.day),
+        _Dia(
+          numero: d,
+          ehHoje: d == hoje.day,
+          cumprido: cumpridos.contains(
+            GuardaMissoes.chaveDoDia(DateTime(hoje.year, hoje.month, d)),
+          ),
+        ),
     ];
     while (celulas.length % 7 != 0) {
       celulas.add(const SizedBox(height: _Dia.altura));
@@ -330,34 +358,55 @@ class _Calendario extends StatelessWidget {
 }
 
 class _Dia extends StatelessWidget {
-  static const double altura = 38;
-  static const double bola = 30;
+  static const double altura = 40;
+  static const double bola = 27;
 
   final int numero;
   final bool ehHoje;
 
-  const _Dia({required this.numero, required this.ehHoje});
+  // Missão cumprida neste dia: ganha o risquinho verde.
+  final bool cumprido;
+
+  const _Dia({
+    required this.numero,
+    required this.ehHoje,
+    this.cumprido = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: altura,
-      child: Center(
-        child: Container(
-          width: bola,
-          height: bola,
-          alignment: Alignment.center,
-          decoration: ehHoje
-              ? const BoxDecoration(color: corVermelho, shape: BoxShape.circle)
-              : null,
-          child: Text(
-            '$numero',
-            style: estiloTexto(
-              cor: ehHoje ? Colors.black : Colors.white,
-              tamanho: 14,
-            ).copyWith(fontWeight: ehHoje ? FontWeight.w700 : FontWeight.w500),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Container(
+            width: bola,
+            height: bola,
+            alignment: Alignment.center,
+            decoration: ehHoje
+                ? const BoxDecoration(
+                    color: corVermelho,
+                    shape: BoxShape.circle,
+                  )
+                : null,
+            child: Text(
+              '$numero',
+              style: estiloTexto(
+                cor: ehHoje ? Colors.black : Colors.white,
+                tamanho: 14,
+              ).copyWith(fontWeight: ehHoje ? FontWeight.w700 : FontWeight.w500),
+            ),
           ),
-        ),
+          // O espaço fica reservado mesmo sem o check, senão
+          // os dias marcados empurrariam a linha para baixo.
+          SizedBox(
+            height: 11,
+            child: cumprido
+                ? const Icon(Icons.check, color: corVerde, size: 11)
+                : null,
+          ),
+        ],
       ),
     );
   }
