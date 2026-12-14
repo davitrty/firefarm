@@ -7,6 +7,7 @@ import '../core/tigela_contornos.dart';
 import 'atualizar.dart';
 import 'missao.dart';
 import 'tela_agua.dart';
+import 'tela_banho_gelado.dart';
 import 'tela_dieta.dart';
 import 'tela_livro.dart';
 import 'tela_meditacao.dart';
@@ -111,6 +112,11 @@ class _TelaHomeState extends State<TelaHome> {
                     ),
                     nome: 'Video game',
                     abrir: (context) => const TelaVideoGame(),
+                  ),
+                  _CardMenu(
+                    icone: const IconeBanhoGelado(tamanho: 56),
+                    nome: 'Banho gelado',
+                    abrir: (context) => const TelaBanhoGelado(),
                   ),
                 ],
               ),
