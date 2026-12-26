@@ -25,8 +25,18 @@ class Exercicio {
   // Só o caminho do arquivo. A imagem em si fica numa
   // pasta do app, copiada da galeria: se ficasse só
   // apontando para a galeria, apagar a foto de lá
-  // quebraria o exercício.
+  // quebraria o exercício. Pode ser um GIF.
   final String? imagem;
+
+  // largura dividida pela altura da foto. Menor que 1
+  // é em pé, e aí o card fica em pé também.
+  final double proporcao;
+
+  // Onde a foto fica dentro do card, de -1 a 1. Serve
+  // para a pessoa arrastar e escolher o pedaço que
+  // aparece quando a foto não cabe inteira.
+  final double alinhaX;
+  final double alinhaY;
 
   const Exercicio({
     required this.id,
@@ -35,6 +45,9 @@ class Exercicio {
     required this.repeticoes,
     required this.descanso,
     this.imagem,
+    this.proporcao = 1,
+    this.alinhaX = 0,
+    this.alinhaY = 0,
   });
 
   // "1 min 30" ou "45 s"
@@ -52,10 +65,15 @@ class Exercicio {
         'repeticoes': repeticoes,
         'descanso': descanso,
         if (imagem != null) 'imagem': imagem,
+        'proporcao': proporcao,
+        'alinhaX': alinhaX,
+        'alinhaY': alinhaY,
       };
 
   static Exercicio doMapa(Map<String, dynamic> m) {
     final Object? img = m['imagem'];
+    // Os exercícios criados antes disto não têm estes
+    // campos: caem no padrão em vez de quebrar.
     return Exercicio(
       id: m['id'] as String,
       nome: m['nome'] as String,
@@ -63,6 +81,9 @@ class Exercicio {
       repeticoes: m['repeticoes'] as int,
       descanso: m['descanso'] as int,
       imagem: img is String ? img : null,
+      proporcao: (m['proporcao'] as num?)?.toDouble() ?? 1,
+      alinhaX: (m['alinhaX'] as num?)?.toDouble() ?? 0,
+      alinhaY: (m['alinhaY'] as num?)?.toDouble() ?? 0,
     );
   }
 }
@@ -137,7 +158,7 @@ class GuardaTreinos {
 
   // As duas abaixo só repassam para core/fotos.dart, que é
   // onde a dieta também guarda as fotos dela.
-  static Future<String> guardarImagem(String origem) =>
+  static Future<FotoGuardada> guardarImagem(String origem) =>
       Fotos.guardar(origem, 'treinos');
 
   static Future<void> apagarImagem(String? caminho) =>

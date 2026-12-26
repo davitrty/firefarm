@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../core/apagar.dart';
@@ -7,6 +5,7 @@ import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/treinos.dart';
 import '../core/treinos_feitos.dart';
+import 'foto_exercicio.dart';
 import 'tela_criar_exercicio.dart';
 import 'tela_executar_treino.dart';
 
@@ -286,7 +285,7 @@ class _ItemExercicio extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: <Widget>[
-            _Foto(caminho: exercicio.imagem),
+            _Foto(exercicio: exercicio),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -340,42 +339,25 @@ class _ItemExercicio extends StatelessWidget {
 }
 
 class _Foto extends StatelessWidget {
-  final String? caminho;
+  final Exercicio exercicio;
 
-  const _Foto({required this.caminho});
+  const _Foto({required this.exercicio});
 
   @override
   Widget build(BuildContext context) {
-    final String? c = caminho;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        width: 84,
-        height: 84,
-        child: c == null
-            ? ColoredBox(
-                color: corCardClaro,
-                child: Icon(
-                  Icons.fitness_center,
-                  color: corCinza.withValues(alpha: 0.5),
-                  size: 30,
-                ),
-              )
-            : Image.file(
-                File(c),
-                fit: BoxFit.cover,
-                // Se o arquivo sumir, mostra o quadro vazio em
-                // vez de deixar a tela quebrar.
-                errorBuilder: (_, _, _) => ColoredBox(
-                  color: corCardClaro,
-                  child: Icon(
-                    Icons.broken_image,
-                    color: corCinza.withValues(alpha: 0.5),
-                    size: 30,
-                  ),
-                ),
-              ),
+    // Quadrada na lista mesmo quando a foto é em pé: assim
+    // as linhas ficam todas da mesma altura. O que aparece
+    // dentro dela é o enquadramento escolhido no formulário.
+    return SizedBox(
+      width: 84,
+      child: FotoExercicio(
+        caminho: exercicio.imagem,
+        aspecto: 1,
+        proporcao: exercicio.proporcao,
+        alinhaX: exercicio.alinhaX,
+        alinhaY: exercicio.alinhaY,
+        raio: 8,
+        iconeVazio: 30,
       ),
     );
   }

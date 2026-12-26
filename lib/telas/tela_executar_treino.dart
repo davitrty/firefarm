@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +7,7 @@ import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/treinos.dart';
 import '../core/treinos_feitos.dart';
+import 'foto_exercicio.dart';
 
 // ============================================
 // FAZENDO O TREINO
@@ -249,7 +249,15 @@ class _Fazendo extends StatelessWidget {
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
-              _FotoGrande(caminho: exercicio.imagem),
+              // O card segue a foto: em pé se a foto for
+              // em pé, deitado se for deitada.
+              FotoExercicio(
+                caminho: exercicio.imagem,
+                proporcao: exercicio.proporcao,
+                alinhaX: exercicio.alinhaX,
+                alinhaY: exercicio.alinhaY,
+                iconeVazio: 56,
+              ),
               const SizedBox(height: 22),
 
               // As bolinhas: cheias são as séries já feitas.
@@ -489,51 +497,6 @@ class _Numero extends StatelessWidget {
         const SizedBox(height: 4),
         Text(rotulo, style: estiloTexto(cor: corCinza, tamanho: 12)),
       ],
-    );
-  }
-}
-
-// ============================================
-// A FOTO DO EXERCÍCIO, GRANDE
-// ============================================
-class _FotoGrande extends StatelessWidget {
-  final String? caminho;
-
-  const _FotoGrande({required this.caminho});
-
-  @override
-  Widget build(BuildContext context) {
-    final String? c = caminho;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        height: 210,
-        width: double.infinity,
-        child: c == null
-            ? ColoredBox(
-                color: corCardClaro,
-                child: Icon(
-                  Icons.fitness_center,
-                  color: corCinza.withValues(alpha: 0.4),
-                  size: 56,
-                ),
-              )
-            : Image.file(
-                File(c),
-                fit: BoxFit.cover,
-                // Se o arquivo sumir, mostra o quadro vazio em
-                // vez de deixar a tela quebrar no meio do treino.
-                errorBuilder: (_, _, _) => ColoredBox(
-                  color: corCardClaro,
-                  child: Icon(
-                    Icons.broken_image,
-                    color: corCinza.withValues(alpha: 0.4),
-                    size: 56,
-                  ),
-                ),
-              ),
-      ),
     );
   }
 }

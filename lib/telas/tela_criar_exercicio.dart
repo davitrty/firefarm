@@ -1,12 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/cores.dart';
+import '../core/fotos.dart';
 import '../core/moldura.dart';
 import '../core/treinos.dart';
+import 'foto_exercicio.dart';
 
 // ============================================
 // CRIAR OU MUDAR UM EXERCÍCIO
@@ -33,7 +33,10 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
 
   int _descanso = 60;
   String? _imagem;
-  bool _salvando = false;
+  double _proporcao = 1;
+  double _alinhaX = 0;
+  double _alinhaY = 0;
+  bool _preparandoFoto = false;
 
   @override
   void initState() {
@@ -45,6 +48,9 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
       _repeticoes.text = '${t.repeticoes}';
       _descanso = t.descanso;
       _imagem = t.imagem;
+      _proporcao = t.proporcao;
+      _alinhaX = t.alinhaX;
+      _alinhaY = t.alinhaY;
     }
   }
 
@@ -69,21 +75,30 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
 
   Future<void> _escolherImagem() async {
     try {
+      // Sem maxWidth nem imageQuality de propósito: isso
+      // faria o celular reencodar a imagem, e um GIF
+      // reencodado vira uma figura parada. Quem encolhe
+      // é o core/fotos.dart, que deixa o GIF em paz.
       final XFile? foto = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        // Encolhe antes de guardar: foto de celular tem muito
-        // mais resolução do que um card precisa, e isso encheria
-        // o celular de arquivo grande à toa.
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
       );
       if (foto == null || !mounted) return;
 
-      final String guardada = await GuardaTreinos.guardarImagem(foto.path);
+      setState(() => _preparandoFoto = true);
+      final FotoGuardada guardada =
+          await GuardaTreinos.guardarImagem(foto.path);
       if (!mounted) return;
-      setState(() => _imagem = guardada);
+      setState(() {
+        _imagem = guardada.caminho;
+        _proporcao = guardada.proporcao;
+        // Foto nova começa centralizada.
+        _alinhaX = 0;
+        _alinhaY = 0;
+        _preparandoFoto = false;
+      });
     } catch (e) {
+      if (!mounted) return;
+      setState(() => _preparandoFoto = false);
       _avisar('Não consegui abrir a galeria.');
     }
   }
@@ -102,20 +117,20 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
       return;
     }
 
-    setState(() => _salvando = true);
-
-    final Exercicio t = Exercicio(
-      id: widget.original?.id ??
-          DateTime.now().microsecondsSinceEpoch.toString(),
-      nome: nome,
-      series: series,
-      repeticoes: repeticoes,
-      descanso: _descanso,
-      imagem: _imagem,
+    Navigator.of(context).pop(
+      Exercicio(
+        id: widget.original?.id ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        nome: nome,
+        series: series,
+        repeticoes: repeticoes,
+        descanso: _descanso,
+        imagem: _imagem,
+        proporcao: _proporcao,
+        alinhaX: _alinhaX,
+        alinhaY: _alinhaY,
+      ),
     );
-
-    if (!mounted) return;
-    Navigator.of(context).pop(t);
   }
 
   @override
@@ -138,8 +153,21 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
         children: <Widget>[
           _QuadroImagem(
             caminho: _imagem,
+            proporcao: _proporcao,
+            alinhaX: _alinhaX,
+            alinhaY: _alinhaY,
+            preparando: _preparandoFoto,
             aoTocar: _escolherImagem,
-            aoTirar: () => setState(() => _imagem = null),
+            aoTirar: () => setState(() {
+              _imagem = null;
+              _proporcao = 1;
+              _alinhaX = 0;
+              _alinhaY = 0;
+            }),
+            aoArrastar: (double x, double y) => setState(() {
+              _alinhaX = x;
+              _alinhaY = y;
+            }),
           ),
           const SizedBox(height: 20),
 
@@ -193,7 +221,7 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
           const SizedBox(height: 30),
 
           Moldura(
-            aoTocar: _salvando ? null : _salvar,
+            aoTocar: _preparandoFoto ? null : _salvar,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Row(
@@ -227,90 +255,204 @@ class _TelaCriarExercicioState extends State<TelaCriarExercicio> {
 // ============================================
 // O QUADRO DA FOTO
 // Vazio, convida a escolher. Com foto, mostra ela
-// e deixa trocar ou tirar.
+// no formato dela e deixa arrastar para escolher
+// que pedaço aparece.
 // ============================================
 class _QuadroImagem extends StatelessWidget {
   final String? caminho;
+  final double proporcao;
+  final double alinhaX;
+  final double alinhaY;
+  final bool preparando;
   final VoidCallback aoTocar;
   final VoidCallback aoTirar;
+  final void Function(double, double) aoArrastar;
 
   const _QuadroImagem({
     required this.caminho,
+    required this.proporcao,
+    required this.alinhaX,
+    required this.alinhaY,
+    required this.preparando,
     required this.aoTocar,
     required this.aoTirar,
+    required this.aoArrastar,
   });
 
   @override
   Widget build(BuildContext context) {
-    final String? c = caminho;
+    if (preparando) return const _Preparando();
 
-    return Stack(
-      children: <Widget>[
-        Moldura(
-          aoTocar: aoTocar,
-          child: SizedBox(
-            height: 200,
-            width: double.infinity,
-            child: c == null
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.add_photo_alternate,
-                        color: corVermelho,
-                        size: 44,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'ESCOLHER FOTO DA GALERIA',
-                        style: estiloTexto(cor: corVermelho, tamanho: 13)
-                            .copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'opcional',
-                        style: estiloTexto(cor: corCinza, tamanho: 12),
-                      ),
-                    ],
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: Image.file(
-                      File(c),
-                      fit: BoxFit.cover,
-                      // Se o arquivo sumir, mostra um aviso em vez
-                      // de deixar a tela quebrar.
-                      errorBuilder: (_, _, _) => Center(
-                        child: Text(
-                          'Não achei essa foto',
-                          style: estiloTexto(cor: corCinza, tamanho: 13),
-                        ),
+    final String? c = caminho;
+    if (c == null) return _QuadroVazio(aoTocar: aoTocar);
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints espaco) {
+        final double largura = espaco.maxWidth;
+        final double sobraX = sobraHorizontal(proporcao, largura);
+        final double sobraY = sobraVertical(proporcao, largura);
+        final bool daParaMover = sobraX > 1 || sobraY > 1;
+
+        return Column(
+          children: <Widget>[
+            Stack(
+              children: <Widget>[
+                // O arrastar move a foto dentro do quadro.
+                // A conta: andar o dedo a sobra inteira leva
+                // o alinhamento de -1 a 1, que são 2.
+                GestureDetector(
+                  onPanUpdate: !daParaMover
+                      ? null
+                      : (DragUpdateDetails d) {
+                          double x = alinhaX;
+                          double y = alinhaY;
+                          if (sobraX > 1) {
+                            x = (alinhaX - 2 * d.delta.dx / sobraX)
+                                .clamp(-1.0, 1.0);
+                          }
+                          if (sobraY > 1) {
+                            y = (alinhaY - 2 * d.delta.dy / sobraY)
+                                .clamp(-1.0, 1.0);
+                          }
+                          aoArrastar(x, y);
+                        },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: corVermelho, width: 1.6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(1.6),
+                      child: FotoExercicio(
+                        caminho: c,
+                        proporcao: proporcao,
+                        alinhaX: alinhaX,
+                        alinhaY: alinhaY,
+                        raio: 10,
                       ),
                     ),
                   ),
-          ),
-        ),
-        if (c != null)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.65),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: aoTirar,
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(Icons.close, color: Colors.white, size: 20),
                 ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Row(
+                    children: <Widget>[
+                      _BotaoRedondo(
+                        icone: Icons.photo_library,
+                        aoTocar: aoTocar,
+                      ),
+                      const SizedBox(width: 8),
+                      _BotaoRedondo(icone: Icons.close, aoTocar: aoTirar),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              daParaMover
+                  ? 'Arraste a foto para escolher o pedaço que aparece.'
+                  : 'A foto cabe inteira no card.',
+              textAlign: TextAlign.center,
+              style: estiloTexto(cor: corCinza, tamanho: 12),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _QuadroVazio extends StatelessWidget {
+  final VoidCallback aoTocar;
+
+  const _QuadroVazio({required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Moldura(
+      aoTocar: aoTocar,
+      child: SizedBox(
+        height: 200,
+        width: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(
+              Icons.add_photo_alternate,
+              color: corVermelho,
+              size: 44,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'ESCOLHER FOTO OU GIF',
+              style: estiloTexto(cor: corVermelho, tamanho: 13)
+                  .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'da sua galeria · opcional',
+              style: estiloTexto(cor: corCinza, tamanho: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Preparando extends StatelessWidget {
+  const _Preparando();
+
+  @override
+  Widget build(BuildContext context) {
+    return Moldura(
+      child: SizedBox(
+        height: 200,
+        width: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const SizedBox(
+              width: 32,
+              height: 32,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                valueColor: AlwaysStoppedAnimation<Color>(corVermelho),
               ),
             ),
-          ),
-      ],
+            const SizedBox(height: 14),
+            Text(
+              'preparando a foto...',
+              style: estiloTexto(cor: corCinza, tamanho: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BotaoRedondo extends StatelessWidget {
+  final IconData icone;
+  final VoidCallback aoTocar;
+
+  const _BotaoRedondo({required this.icone, required this.aoTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.65),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(icone, color: Colors.white, size: 20),
+        ),
+      ),
     );
   }
 }

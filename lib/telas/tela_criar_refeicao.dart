@@ -89,9 +89,10 @@ class _TelaCriarRefeicaoState extends State<TelaCriarRefeicao> {
         imageQuality: 85,
       );
       if (foto == null || !mounted) return;
-      final String guardada = await Fotos.guardar(foto.path, 'refeicoes');
+      final FotoGuardada guardada =
+          await Fotos.guardar(foto.path, 'refeicoes');
       if (!mounted) return;
-      setState(() => _imagem = guardada);
+      setState(() => _imagem = guardada.caminho);
     } catch (e) {
       _avisar('Não consegui abrir a galeria.');
     }
