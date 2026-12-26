@@ -9,6 +9,7 @@ import 'missao.dart';
 import 'tela_agua.dart';
 import 'tela_banho_gelado.dart';
 import 'tela_dieta.dart';
+import 'tela_gatilho.dart';
 import 'tela_livro.dart';
 import 'tela_meditacao.dart';
 import 'tela_sono.dart';
@@ -117,6 +118,15 @@ class _TelaHomeState extends State<TelaHome> {
                     icone: const IconeBanhoGelado(tamanho: 56),
                     nome: 'Banho gelado',
                     abrir: (context) => const TelaBanhoGelado(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.front_hand,
+                      color: corVermelho,
+                      size: 52,
+                    ),
+                    nome: 'Gatilho',
+                    abrir: (context) => const TelaGatilho(),
                   ),
                 ],
               ),
