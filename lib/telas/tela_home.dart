@@ -1,11 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../core/chama_quadros.dart';
 import '../core/cores.dart';
-import '../core/missoes.dart';
+import '../core/perfil.dart';
 import '../core/moldura.dart';
 import '../core/tigela_contornos.dart';
 import 'atualizar.dart';
 import 'missao.dart';
+import 'tela_perfil.dart';
 import 'tela_agua.dart';
 import 'tela_anotacoes.dart';
 import 'tela_banho_gelado.dart';
@@ -30,10 +33,6 @@ class TelaHome extends StatefulWidget {
 }
 
 class _TelaHomeState extends State<TelaHome> {
-  // Os dias em que a missão foi cumprida. Vem do card
-  // de missão e desce para o calendário marcar o check.
-  Set<String> _cumpridos = <String>{};
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,17 +48,20 @@ class _TelaHomeState extends State<TelaHome> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _MarcaApp(),
-                  _BotaoTreino(),
+                  Row(
+                    children: [
+                      _BotaoTreino(),
+                      const SizedBox(width: 10),
+                      const _BotaoPerfil(),
+                    ],
+                  ),
                 ],
               ),
 
               const SizedBox(height: 20),
 
               // ---- MISSÃO DO DIA ----
-              CardMissao(
-                aoMudar: (Set<String> dias) =>
-                    setState(() => _cumpridos = dias),
-              ),
+              const CardMissao(),
 
               const SizedBox(height: 14),
 
@@ -143,11 +145,6 @@ class _TelaHomeState extends State<TelaHome> {
 
               const SizedBox(height: 14),
 
-              // ---- CALENDÁRIO ----
-              _Calendario(cumpridos: _cumpridos),
-
-              const SizedBox(height: 10),
-
               // ---- ATUALIZAR ----
               const BotaoAtualizar(),
 
@@ -221,6 +218,80 @@ class _BotaoTreino extends StatelessWidget {
 // leitor de tela dizer o que é o botão.
 // ============================================
 // ============================================
+// O BOTÃO DE PERFIL
+// Fica ao lado do treino, no alto. Mostra a sua
+// foto quando tem uma.
+// ============================================
+class _BotaoPerfil extends StatefulWidget {
+  const _BotaoPerfil();
+
+  @override
+  State<_BotaoPerfil> createState() => _BotaoPerfilState();
+}
+
+class _BotaoPerfilState extends State<_BotaoPerfil> {
+  static const double _lado = 44;
+  Perfil _perfil = const Perfil();
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final Perfil p = await GuardaPerfil.ler();
+    if (!mounted) return;
+    setState(() => _perfil = p);
+  }
+
+  Future<void> _abrir() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TelaPerfil()),
+    );
+    // Voltou do perfil: relê, que a foto pode ter mudado.
+    await _carregar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String? foto = _perfil.foto;
+
+    return Semantics(
+      label: 'Perfil',
+      button: true,
+      child: Material(
+        color: Colors.black,
+        shape: const CircleBorder(
+          side: BorderSide(color: corVermelho, width: 1.6),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _abrir,
+          child: SizedBox(
+            width: _lado,
+            height: _lado,
+            child: foto == null
+                ? const Icon(Icons.person, color: corVermelho, size: 24)
+                : Image.file(
+                    File(foto),
+                    fit: BoxFit.cover,
+                    alignment: Alignment(
+                      _perfil.fotoAlinhaX,
+                      _perfil.fotoAlinhaY,
+                    ),
+                    errorBuilder: (_, _, _) =>
+                        const Icon(Icons.person, color: corVermelho, size: 24),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================
 // A GRADE DOS CARDS
 // Três por fileira, dividindo a largura da tela
 // entre eles: assim não sobra espaço na direita.
@@ -289,150 +360,6 @@ class _CardMenu extends StatelessWidget {
           ),
           child: Center(child: icone),
         ),
-      ),
-    );
-  }
-}
-
-// ============================================
-// CALENDÁRIO DO MÊS
-// Mostra o mês de hoje, com o dia de hoje marcado.
-// Ainda não guarda nada: é só o calendário na tela.
-// ============================================
-class _Calendario extends StatelessWidget {
-  // Os dias com a missão cumprida, como "2026-12-10".
-  final Set<String> cumpridos;
-
-  const _Calendario({required this.cumpridos});
-
-  static const List<String> _meses = [
-    'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
-    'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',
-  ];
-
-  // A semana começa no domingo, como nos calendários daqui.
-  static const List<String> _semana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-
-  @override
-  Widget build(BuildContext context) {
-    final DateTime hoje = DateTime.now();
-    final DateTime primeiro = DateTime(hoje.year, hoje.month, 1);
-
-    // weekday vem com segunda = 1 e domingo = 7.
-    // O resto por 7 joga o domingo para a coluna 0.
-    final int vazios = primeiro.weekday % 7;
-
-    // O dia 0 do mês seguinte é o último dia deste mês.
-    final int diasNoMes = DateTime(hoje.year, hoje.month + 1, 0).day;
-
-    final List<Widget> celulas = <Widget>[
-      for (int i = 0; i < vazios; i++) const SizedBox(height: _Dia.altura),
-      for (int d = 1; d <= diasNoMes; d++)
-        _Dia(
-          numero: d,
-          ehHoje: d == hoje.day,
-          cumprido: cumpridos.contains(
-            GuardaMissoes.chaveDoDia(DateTime(hoje.year, hoje.month, d)),
-          ),
-        ),
-    ];
-    while (celulas.length % 7 != 0) {
-      celulas.add(const SizedBox(height: _Dia.altura));
-    }
-
-    final List<Widget> linhas = <Widget>[];
-    for (int i = 0; i < celulas.length; i += 7) {
-      linhas.add(
-        Row(
-          children: <Widget>[
-            for (final Widget c in celulas.sublist(i, i + 7))
-              Expanded(child: c),
-          ],
-        ),
-      );
-    }
-
-    return Moldura(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-        child: Column(
-          children: <Widget>[
-            Text(
-              '${_meses[hoje.month - 1]} ${hoje.year}',
-              style: estiloTitulao(tamanho: 20),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                for (final String s in _semana)
-                  Expanded(
-                    child: Text(
-                      s,
-                      textAlign: TextAlign.center,
-                      style: estiloTexto(cor: corCinza, tamanho: 12),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            ...linhas,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Dia extends StatelessWidget {
-  static const double altura = 40;
-  static const double bola = 27;
-
-  final int numero;
-  final bool ehHoje;
-
-  // Missão cumprida neste dia: ganha o risquinho verde.
-  final bool cumprido;
-
-  const _Dia({
-    required this.numero,
-    required this.ehHoje,
-    this.cumprido = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: altura,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Container(
-            width: bola,
-            height: bola,
-            alignment: Alignment.center,
-            decoration: ehHoje
-                ? const BoxDecoration(
-                    color: corVermelho,
-                    shape: BoxShape.circle,
-                  )
-                : null,
-            child: Text(
-              '$numero',
-              style: estiloTexto(
-                cor: ehHoje ? Colors.black : Colors.white,
-                tamanho: 14,
-              ).copyWith(fontWeight: ehHoje ? FontWeight.w700 : FontWeight.w500),
-            ),
-          ),
-          // O espaço fica reservado mesmo sem o check, senão
-          // os dias marcados empurrariam a linha para baixo.
-          SizedBox(
-            height: 11,
-            child: cumprido
-                ? const Icon(Icons.check, color: corVerde, size: 11)
-                : null,
-          ),
-        ],
       ),
     );
   }

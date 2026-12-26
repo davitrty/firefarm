@@ -20,11 +20,11 @@ IconData _iconeDa(String id) => switch (id) {
 // calendário logo abaixo.
 // ============================================
 class CardMissao extends StatefulWidget {
-  // Avisa a Home quando algo muda, para o
-  // calendário se redesenhar.
-  final void Function(Set<String> diasCumpridos) aoMudar;
+  // Quem quiser saber quando algo muda. O calendário
+  // mora no perfil agora, então a Home não precisa.
+  final void Function(Set<String> diasCumpridos)? aoMudar;
 
-  const CardMissao({super.key, required this.aoMudar});
+  const CardMissao({super.key, this.aoMudar});
 
   @override
   State<CardMissao> createState() => _CardMissaoState();
@@ -52,7 +52,7 @@ class _CardMissaoState extends State<CardMissao> {
       _hoje = lido[_chaveDeHoje] ?? <String>{};
       _carregando = false;
     });
-    widget.aoMudar(GuardaMissoes.diasCumpridos(lido));
+    widget.aoMudar?.call(GuardaMissoes.diasCumpridos(lido));
   }
 
   Future<void> _virar(Tarefa t) async {
@@ -69,7 +69,7 @@ class _CardMissaoState extends State<CardMissao> {
       _tudo = tudo;
     });
     await GuardaMissoes.salvar(tudo);
-    widget.aoMudar(GuardaMissoes.diasCumpridos(tudo));
+    widget.aoMudar?.call(GuardaMissoes.diasCumpridos(tudo));
 
     // Comemora só na hora que fecha a última.
     if (!estavaCumprida && novas.length >= tarefasDaMissao.length) {
