@@ -7,6 +7,7 @@ import '../core/tigela_contornos.dart';
 import 'atualizar.dart';
 import 'missao.dart';
 import 'tela_agua.dart';
+import 'tela_anotacoes.dart';
 import 'tela_banho_gelado.dart';
 import 'tela_dieta.dart';
 import 'tela_gatilho.dart';
@@ -127,6 +128,15 @@ class _TelaHomeState extends State<TelaHome> {
                     ),
                     nome: 'Gatilho',
                     abrir: (context) => const TelaGatilho(),
+                  ),
+                  _CardMenu(
+                    icone: const Icon(
+                      Icons.sticky_note_2,
+                      color: corVermelho,
+                      size: 52,
+                    ),
+                    nome: 'Anotações',
+                    abrir: (context) => const TelaAnotacoes(),
                   ),
                 ],
               ),

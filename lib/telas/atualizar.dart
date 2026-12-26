@@ -23,6 +23,9 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
   double _quanto = 0;
   String _versao = '';
 
+  // Um APK já baixado esperando ser instalado.
+  VersaoBaixada? _pronto;
+
   @override
   void initState() {
     super.initState();
@@ -31,8 +34,24 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
 
   Future<void> _lerVersao() async {
     final String v = await Atualizacao.versaoDeAgora();
+    final VersaoBaixada? pronto = await Atualizacao.jaBaixado();
     if (!mounted) return;
-    setState(() => _versao = v);
+    setState(() {
+      _versao = v;
+      _pronto = pronto;
+    });
+  }
+
+  // O arquivo já está aqui: abre o instalador direto,
+  // sem baixar os 50 MB de novo.
+  Future<void> _instalarOQueJaTem() async {
+    final VersaoBaixada? p = _pronto;
+    if (p == null) return;
+    try {
+      await Atualizacao.instalar(p.arquivo);
+    } catch (e) {
+      _avisar('Não consegui abrir o instalador.');
+    }
   }
 
   void _avisar(String texto) {
@@ -48,6 +67,10 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
 
   Future<void> _procurar() async {
     if (_estado != _Estado.parado) return;
+    if (_pronto != null) {
+      await _instalarOQueJaTem();
+      return;
+    }
     setState(() => _estado = _Estado.procurando);
 
     VersaoNova? nova;
@@ -128,7 +151,13 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
         },
       );
       if (!mounted) return;
-      setState(() => _estado = _Estado.parado);
+      setState(() {
+        _estado = _Estado.parado;
+        // Fica guardado: se o instalador do Android for
+        // fechado sem querer, dá para abrir de novo sem
+        // baixar tudo outra vez.
+        _pronto = VersaoBaixada(versao: nova.versao, arquivo: arquivo);
+      });
       await Atualizacao.instalar(arquivo);
     } catch (e) {
       if (!mounted) return;
@@ -139,10 +168,13 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
 
   @override
   Widget build(BuildContext context) {
+    final VersaoBaixada? pronto = _pronto;
     final String texto = switch (_estado) {
       _Estado.procurando => 'PROCURANDO...',
       _Estado.baixando => 'BAIXANDO ${(_quanto * 100).round()}%',
-      _Estado.parado => 'PROCURAR ATUALIZAÇÃO',
+      _Estado.parado => pronto == null
+          ? 'PROCURAR ATUALIZAÇÃO'
+          : 'INSTALAR A VERSÃO ${pronto.versao}',
     };
 
     return Column(
@@ -176,7 +208,9 @@ class _BotaoAtualizarState extends State<BotaoAtualizar> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _versao.isEmpty ? 'FireFarm' : 'FireFarm $_versao',
+                    pronto != null
+                        ? 'já baixada, é só instalar'
+                        : (_versao.isEmpty ? 'FireFarm' : 'FireFarm $_versao'),
                     style: estiloTexto(cor: corCinza, tamanho: 11),
                   ),
                 ],

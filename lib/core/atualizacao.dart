@@ -34,6 +34,13 @@ class VersaoNova {
   });
 }
 
+class VersaoBaixada {
+  final String versao;
+  final File arquivo;
+
+  const VersaoBaixada({required this.versao, required this.arquivo});
+}
+
 class Atualizacao {
   // A versão que está rodando agora, ex.: "1.0.0".
   static Future<String> versaoDeAgora() async {
@@ -124,8 +131,11 @@ class Atualizacao {
       }
 
       final Directory pasta = await getTemporaryDirectory();
+      // Baixa para .part e só vira .apk no fim. Assim um
+      // download cortado no meio não fica parecendo pronto.
+      final File metade = File('${pasta.path}/firefarm-${nova.versao}.apk.part');
       final File arquivo = File('${pasta.path}/firefarm-${nova.versao}.apk');
-      final IOSink caneta = arquivo.openWrite();
+      final IOSink caneta = metade.openWrite();
 
       final int total = r.contentLength ?? 0;
       int veio = 0;
@@ -135,9 +145,54 @@ class Atualizacao {
         if (total > 0) aoAndar(veio / total);
       }
       await caneta.close();
+      if (await arquivo.exists()) await arquivo.delete();
+      await metade.rename(arquivo.path);
       return arquivo;
     } finally {
       cliente.close();
+    }
+  }
+
+  // Um APK já baixado, de versão maior que a de agora.
+  // Serve para não baixar os 50 MB de novo quando a tela
+  // de instalar do Android é fechada sem querer, que foi
+  // o que aconteceu no primeiro uso de verdade.
+  static Future<VersaoBaixada?> jaBaixado() async {
+    try {
+      final Directory pasta = await getTemporaryDirectory();
+      final String atual = await versaoDeAgora();
+      final RegExp nomeDeApk = RegExp(r'firefarm-(\d+\.\d+\.\d+)\.apk$');
+
+      File? melhor;
+      String melhorVersao = atual;
+      final List<File> velhos = <File>[];
+
+      for (final FileSystemEntity e in pasta.listSync()) {
+        if (e is! File) continue;
+        final RegExpMatch? m = nomeDeApk.firstMatch(e.path);
+        if (m == null) continue;
+        final String v = m.group(1)!;
+        if (ehMaior(v, melhorVersao)) {
+          melhor = e;
+          melhorVersao = v;
+        } else if (!ehMaior(v, atual)) {
+          // Já instalada ou mais velha: não serve mais.
+          velhos.add(e);
+        }
+      }
+
+      for (final File v in velhos) {
+        try {
+          v.deleteSync();
+        } catch (_) {
+          // Não vale quebrar nada por causa de uma faxina.
+        }
+      }
+
+      if (melhor == null) return null;
+      return VersaoBaixada(versao: melhorVersao, arquivo: melhor);
+    } catch (_) {
+      return null;
     }
   }
 
