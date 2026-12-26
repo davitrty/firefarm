@@ -7,6 +7,7 @@ import '../core/cores.dart';
 import '../core/fotos.dart';
 import '../core/moldura.dart';
 import '../core/refeicoes.dart';
+import 'alarme.dart';
 import 'tela_criar_refeicao.dart';
 
 // ============================================
@@ -118,6 +119,7 @@ class _TelaDietaState extends State<TelaDieta> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('DIETA', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'dieta')],
       ),
       body: _carregando
           ? const SizedBox()

@@ -4,6 +4,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/treinos.dart';
+import 'alarme.dart';
 import 'tela_um_treino.dart';
 
 // ============================================
@@ -180,6 +181,7 @@ class _TelaTreinoState extends State<TelaTreino> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('TREINO', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'treino')],
       ),
       body: _carregando
           ? const SizedBox()

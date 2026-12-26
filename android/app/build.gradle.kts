@@ -6,10 +6,16 @@ plugins {
 
 android {
     namespace = "com.example.app_academia"
-    compileSdk = flutter.compileSdkVersion
+    // Fixo em 37 porque o pacote de notificacoes puxa uma
+    // versao do androidx que exige isso. O do Flutter ainda
+    // aponta para 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Exigido pelo pacote de notificacoes: deixa o app usar
+        // APIs novas de data e hora em celulares antigos.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -42,4 +48,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

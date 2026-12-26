@@ -5,6 +5,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/meditacoes.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DE MEDITAÇÃO
@@ -239,6 +240,7 @@ class _TelaMeditacaoState extends State<TelaMeditacao> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('MEDITAÇÃO', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'meditacao')],
       ),
       body: _carregando
           ? const SizedBox()

@@ -5,6 +5,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/fotos.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 import 'foto_exercicio.dart';
 import 'tela_criar_anotacao.dart';
 
@@ -103,6 +104,7 @@ class _TelaAnotacoesState extends State<TelaAnotacoes> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('ANOTAÇÕES', style: estiloTitulao(tamanho: 24)),
+        actions: const <Widget>[BotaoAlarme(area: 'anotacoes')],
       ),
       body: _carregando
           ? const SizedBox()

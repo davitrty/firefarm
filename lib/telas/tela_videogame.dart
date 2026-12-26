@@ -3,6 +3,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/jogatinas.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DE VIDEO GAME
@@ -132,6 +133,7 @@ class _TelaVideoGameState extends State<TelaVideoGame> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('VIDEO GAME', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'jogo')],
       ),
       body: _carregando
           ? const SizedBox()

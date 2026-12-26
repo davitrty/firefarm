@@ -3,6 +3,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/noites.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DE SONO
@@ -171,6 +172,7 @@ class _TelaSonoState extends State<TelaSono> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('SONO', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'sono')],
       ),
       body: _carregando
           ? const SizedBox()

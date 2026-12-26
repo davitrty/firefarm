@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/alarmes.dart';
 import 'core/cores.dart';
 import 'telas/tela_home.dart';
 
@@ -6,7 +7,10 @@ import 'telas/tela_home.dart';
 // PONTO DE PARTIDA DO APP
 // O Flutter começa a rodar por aqui.
 // ============================================
-void main() {
+void main() async {
+  // Precisa estar pronto antes de falar com o Android.
+  WidgetsFlutterBinding.ensureInitialized();
+  await Alarmes.comecar();
   runApp(const MeuApp());
 }
 

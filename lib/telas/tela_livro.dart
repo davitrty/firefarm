@@ -4,6 +4,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/livros.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DE LIVRO
@@ -150,6 +151,7 @@ class _TelaLivroState extends State<TelaLivro> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('LIVRO', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'livro')],
       ),
       body: _carregando
           ? const SizedBox()

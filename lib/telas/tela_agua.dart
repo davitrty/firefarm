@@ -3,6 +3,7 @@ import '../core/copos.dart';
 import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DE ÁGUA
@@ -78,6 +79,7 @@ class _TelaAguaState extends State<TelaAgua> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('ÁGUA', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'agua')],
       ),
       body: _carregando
           ? const SizedBox()

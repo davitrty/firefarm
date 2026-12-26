@@ -7,6 +7,7 @@ import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/gatilhos.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // TELA DO GATILHO
@@ -138,6 +139,7 @@ class _TelaGatilhoState extends State<TelaGatilho> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('GATILHO', style: estiloTitulao(tamanho: 26)),
+        actions: const <Widget>[BotaoAlarme(area: 'gatilho')],
       ),
       body: _carregando
           ? const SizedBox()

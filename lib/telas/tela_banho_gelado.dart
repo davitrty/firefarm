@@ -4,6 +4,7 @@ import '../core/apagar.dart';
 import '../core/banhos.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
+import 'alarme.dart';
 
 // ============================================
 // O ÍCONE DO BANHO GELADO
@@ -128,6 +129,7 @@ class _TelaBanhoGeladoState extends State<TelaBanhoGelado> {
         // foi aberta por cima da Home.
         foregroundColor: Colors.white,
         title: Text('BANHO GELADO', style: estiloTitulao(tamanho: 24)),
+        actions: const <Widget>[BotaoAlarme(area: 'banho')],
       ),
       body: _carregando
           ? const SizedBox()
