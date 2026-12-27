@@ -5,9 +5,11 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/cores.dart';
 import '../core/fotos.dart';
+import '../core/fotos_do_dia.dart';
 import '../core/missoes.dart';
 import '../core/perfil.dart';
 import 'calendario.dart';
+import 'tela_do_dia.dart';
 
 // ============================================
 // TELA DE PERFIL
@@ -31,6 +33,7 @@ class _TelaPerfilState extends State<TelaPerfil> {
 
   Perfil _perfil = const Perfil();
   Set<String> _cumpridos = <String>{};
+  Map<String, FotoDoDia> _fotosDoDia = <String, FotoDoDia>{};
   final TextEditingController _nome = TextEditingController();
   bool _carregando = true;
   bool _preparando = false;
@@ -50,11 +53,13 @@ class _TelaPerfilState extends State<TelaPerfil> {
   Future<void> _carregar() async {
     final Perfil p = await GuardaPerfil.ler();
     final Map<String, Set<String>> missoes = await GuardaMissoes.ler();
+    final Map<String, FotoDoDia> dias = await GuardaFotosDoDia.ler();
     if (!mounted) return;
     setState(() {
       _perfil = p;
       _nome.text = p.nome;
       _cumpridos = GuardaMissoes.diasCumpridos(missoes);
+      _fotosDoDia = dias;
       _carregando = false;
     });
   }
@@ -62,6 +67,14 @@ class _TelaPerfilState extends State<TelaPerfil> {
   Future<void> _guardar(Perfil novo) async {
     setState(() => _perfil = novo);
     await GuardaPerfil.salvar(novo);
+  }
+
+  Future<void> _abrirDia(DateTime dia) async {
+    final bool? mudou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => TelaDoDia(dia: dia)),
+    );
+    // Só relê se alguma coisa mudou lá dentro.
+    if (mudou == true) await _carregar();
   }
 
   void _avisar(String texto) {
@@ -274,20 +287,110 @@ class _TelaPerfilState extends State<TelaPerfil> {
 
           // ---- CALENDÁRIO ----
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Calendario(cumpridos: _cumpridos),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Calendario(
+              cumpridos: _cumpridos,
+              comFoto: _fotosDoDia.keys.toSet(),
+              aoTocarDia: _abrirDia,
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: Text(
-              'O risco verde marca os dias em que você fechou '
-              'a missão do dia.',
+              'Toque num dia para guardar a foto do seu físico.\n'
+              'O anel marca os dias que já têm foto, '
+              'e o risco verde os dias de missão cumprida.',
               textAlign: TextAlign.center,
               style: estiloTexto(cor: corCinza, tamanho: 12),
             ),
           ),
+
+          // ---- A EVOLUÇÃO ----
+          _Evolucao(fotos: _fotosDoDia, aoTocar: _abrirDia),
         ],
       ),
+    );
+  }
+}
+
+// ============================================
+// A FAIXA DA EVOLUÇÃO
+// As fotos em ordem, da mais velha para a mais
+// nova. É o motivo de tirar as fotos.
+// ============================================
+class _Evolucao extends StatelessWidget {
+  final Map<String, FotoDoDia> fotos;
+  final void Function(DateTime) aoTocar;
+
+  const _Evolucao({required this.fotos, required this.aoTocar});
+
+  static const List<String> _meses = <String>[
+    'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+    'jul', 'ago', 'set', 'out', 'nov', 'dez',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final List<FotoDoDia> lista = GuardaFotosDoDia.emOrdem(fotos);
+    if (lista.isEmpty) return const SizedBox(height: 20);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(child: Text('A SUA EVOLUÇÃO', style: estiloEtiqueta())),
+              Text(
+                lista.length == 1 ? '1 foto' : '${lista.length} fotos',
+                style: estiloTexto(cor: corCinza, tamanho: 12),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 170,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: lista.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (BuildContext context, int i) {
+              final FotoDoDia f = lista[i];
+              final DateTime d = f.data;
+              return GestureDetector(
+                onTap: () => aoTocar(d),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        width: 108,
+                        height: 144,
+                        child: Image.file(
+                          File(f.caminho),
+                          fit: BoxFit.cover,
+                          alignment: Alignment(f.alinhaX, f.alinhaY),
+                          errorBuilder: (_, _, _) =>
+                              const ColoredBox(color: corCardClaro),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${d.day} ${_meses[d.month - 1]}',
+                      style: estiloTexto(cor: corCinza, tamanho: 11),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 }
