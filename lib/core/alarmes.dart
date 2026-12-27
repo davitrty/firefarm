@@ -103,6 +103,13 @@ class Alarmes {
 
   static bool _pronto = false;
 
+  // O aviso de sono usa o mesmo plugin.
+  static FlutterLocalNotificationsPlugin get plugin => _plugin;
+
+  // Quem é avisado quando o usuário toca num botão do aviso.
+  // Quem liga isso é o main.dart.
+  static void Function(NotificationResponse)? aoTocarNoAviso;
+
   // Chamado uma vez quando o app abre.
   static Future<void> comecar() async {
     if (_pronto) return;
@@ -123,6 +130,8 @@ class Alarmes {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      onDidReceiveNotificationResponse: (NotificationResponse r) =>
+          aoTocarNoAviso?.call(r),
     );
     _pronto = true;
   }

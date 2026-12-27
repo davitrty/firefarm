@@ -65,6 +65,35 @@ class GuardaNoites {
     }
   }
 
+  // A noite que começou e ainda não terminou. Só pode
+  // existir uma: não dá para deitar duas vezes.
+  static Future<Noite?> aberta() async {
+    for (final Noite n in await ler()) {
+      if (n.aberta) return n;
+    }
+    return null;
+  }
+
+  // Fecha a noite aberta na hora de agora. É o que o botão
+  // JÁ ACORDEI do aviso faz. Se não houver noite aberta,
+  // não faz nada: assim pode ser chamado duas vezes sem
+  // estragar nada.
+  static Future<bool> fecharAgora() async {
+    final List<Noite> noites = await ler();
+    final int qual = noites.indexWhere((Noite n) => n.aberta);
+    if (qual < 0) return false;
+
+    final Noite n = noites[qual];
+    DateTime quando = DateTime.now();
+    // Relógio atrasado ou mexido: pelo menos um minuto.
+    if (!quando.isAfter(n.deitou)) {
+      quando = n.deitou.add(const Duration(minutes: 1));
+    }
+    noites[qual] = n.comAcordar(quando);
+    await salvar(noites);
+    return true;
+  }
+
   static Future<void> salvar(List<Noite> noites) async {
     final SharedPreferences caixa = await SharedPreferences.getInstance();
     await caixa.setString(

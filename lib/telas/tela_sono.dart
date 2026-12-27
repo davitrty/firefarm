@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/apagar.dart';
+import '../core/aviso_sono.dart';
 import '../core/cores.dart';
 import '../core/moldura.dart';
 import '../core/noites.dart';
@@ -24,7 +25,7 @@ class TelaSono extends StatefulWidget {
   State<TelaSono> createState() => _TelaSonoState();
 }
 
-class _TelaSonoState extends State<TelaSono> {
+class _TelaSonoState extends State<TelaSono> with WidgetsBindingObserver {
   List<Noite> _noites = <Noite>[];
   bool _carregando = true;
 
@@ -44,7 +45,21 @@ class _TelaSonoState extends State<TelaSono> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _carregar();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // O botão JÁ ACORDEI do aviso pode ter fechado a noite
+  // com esta tela aberta por baixo. Ao voltar, relê.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.resumed) _carregar();
   }
 
   Future<void> _carregar() async {
@@ -112,6 +127,8 @@ class _TelaSonoState extends State<TelaSono> {
     }
 
     await _guardar(<Noite>[..._noites, Noite(deitou: quando)]);
+    // O aviso fixo na barra, contando o tempo.
+    await AvisoSono.mostrar(quando);
   }
 
   // ---- de manhã ----
@@ -140,6 +157,7 @@ class _TelaSonoState extends State<TelaSono> {
       for (final Noite x in _noites)
         if (identical(x, n)) x.comAcordar(quando) else x,
     ]);
+    await AvisoSono.esconder();
   }
 
   Future<bool> _confirmarApagar(Noite n) => perguntarSeApaga(
@@ -152,6 +170,8 @@ class _TelaSonoState extends State<TelaSono> {
       );
 
   Future<void> _apagar(Noite n) async {
+    // Cancelou a noite aberta: o aviso sai junto.
+    if (n.aberta) await AvisoSono.esconder();
     await _guardar(<Noite>[
       for (final Noite x in _noites)
         if (!identical(x, n)) x,

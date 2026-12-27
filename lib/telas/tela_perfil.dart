@@ -278,11 +278,14 @@ class _TelaPerfilState extends State<TelaPerfil> {
               onChanged: (String v) => _guardar(_perfil.com(nome: v)),
             ),
           ),
-          Text(
-            'toque para escrever',
-            textAlign: TextAlign.center,
-            style: estiloTexto(cor: corCinza, tamanho: 11),
-          ),
+          // A dica só enquanto não há nome: depois de escrito
+          // ela não diz mais nada e só atrapalha.
+          if (_perfil.nome.trim().isEmpty)
+            Text(
+              'toque para escrever',
+              textAlign: TextAlign.center,
+              style: estiloTexto(cor: corCinza, tamanho: 11),
+            ),
           const SizedBox(height: 26),
 
           // ---- CALENDÁRIO ----

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/apagar.dart';
 import '../core/cores.dart';
 import '../core/fotos.dart';
 import '../core/fotos_do_dia.dart';
@@ -112,6 +113,16 @@ class _TelaDoDiaState extends State<TelaDoDia> {
   }
 
   Future<void> _apagar() async {
+    // Pergunta antes: a foto daquele dia não volta, e não
+    // dá para tirar de novo o físico de uma semana atrás.
+    final bool sim = await perguntarSeApaga(
+      context,
+      titulo: 'Apagar a foto deste dia?',
+      detalhe: '${_porExtenso(widget.dia)}\n'
+          'Essa foto não tem como ser recuperada.',
+    );
+    if (!sim || !mounted) return;
+
     await Fotos.apagar(_foto?.caminho);
     await _guardar(null);
   }
